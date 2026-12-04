@@ -629,20 +629,24 @@ function buildStandardArrivals(banners, snapshot) {
   return result
 }
 
-
-function applyStandardTimeline(banners) {
+/** 按每件货物的入池时间清理历史卡池的常驻清单 */
+function applyStandardTimeline(banners, arrivals) {
   const starter = banners.find((banner) => Number(banner.gachaType) === 5)
   const permanentTrekker = banners.find((banner) => Number(banner.gachaType) === 2)
-  const mixed = banners.find((banner) => Number(banner.gachaType) === 10 && banner.endTime)
-  if (!starter || !permanentTrekker || !mixed) return
-
+  if (!starter || !permanentTrekker) return
   const baseline = new Set(starter.goods.map((item) => item.id))
+  const fallback = banners.find((banner) => Number(banner.gachaType) === 10 && banner.endTime)?.endTime?.slice(0, 10)
+  if (!fallback) return
+
   const addedTrekker = permanentTrekker.goods
     .filter((item) => item.rarity === 5 && item.kind === 'trekker' && !baseline.has(item.id))
     .map((item) => item.id)
   if (addedTrekker.length === 0) return
 
-  const additions = new Set(addedTrekker)
+  const arrivalOf = (id) => arrivals[String(id)] ?? { date: fallback, bannerId: null }
+  const additions = new Map()
+  for (const id of addedTrekker) additions.set(id, arrivalOf(id))
+
   const windows = new Map()
   for (const banner of banners) {
     if (banner.startTime) windows.set(`${banner.startTime}|${banner.endTime}`, banner)
@@ -652,15 +656,23 @@ function applyStandardTimeline(banners) {
     const paired = windows.get(`${banner.startTime}|${banner.endTime}`)
     if (!paired || paired === banner) continue
     for (const item of paired.goods) {
-      if (item.featured && item.rarity === 5 && item.kind === 'disc') additions.add(item.id)
+      if (item.featured && item.rarity === 5 && item.kind === 'disc') {
+        additions.set(item.id, arrivalOf(banner.goods.find((goods) => goods.featured && addedTrekker.includes(goods.id))?.id))
+      }
     }
   }
 
-  const arrival = Date.parse(mixed.endTime)
   for (const banner of banners) {
     if (!banner.endTime) continue
-    if (Date.parse(banner.endTime) >= arrival) continue
-    banner.goods = banner.goods.filter((item) => item.featured || !additions.has(item.id))
+    const end = banner.endTime.slice(0, 10)
+    banner.goods = banner.goods.filter((item) => {
+      if (item.featured) return true
+      const arrival = additions.get(item.id)
+      if (!arrival) return true
+      if (end > arrival.date) return true
+      if (end === arrival.date && banner.id === arrival.bannerId) return true
+      return false
+    })
   }
 }
 
@@ -672,7 +684,8 @@ function compareCurrentPools(a, b) {
   return timeValue(b) - timeValue(a) || b.sort - a.sort || b.id - a.id
 }
 
-applyStandardTimeline(banners)
+const standardArrivals = buildStandardArrivals(banners, snapshot)
+applyStandardTimeline(banners, standardArrivals)
 
 /** 选取首屏主推卡池 */
 const featured = banners.find((banner) => banner.bucket === 'current' && !banner.isRerun && banner.poolKind === 'trekker')
@@ -691,7 +704,7 @@ const data = {
   source: apiBase,
   featuredId: featured.id,
   banners,
-  standardArrivals: buildStandardArrivals(banners, snapshot),
+  standardArrivals,
   catalogs: {
     characters: Array.from(catalogs.characters.values()),
     discs: Array.from(catalogs.discs.values())
