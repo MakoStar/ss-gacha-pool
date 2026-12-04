@@ -39,12 +39,14 @@ export function currentPools(): BannerEntry[] {
 }
 
 /** 首屏主推卡池 */
-export function featuredBanner(): BannerEntry {
-  const pools = currentPools()
-  return pools.find((banner) => !banner.isRerun && banner.poolKind === 'trekker')
-    ?? pools.find((banner) => !banner.isRerun)
-    ?? pools[0]
-    ?? gacha.banners[0]
+export function featuredBanner(): BannerEntry | null {
+  const pools = currentPools().filter((banner) => !banner.isRerun)
+  const fresh = pools.find((banner) => banner.poolKind === 'trekker') ?? pools[0]
+  if (fresh) return fresh
+  const upcoming = gacha.banners
+    .filter((banner) => banner.bucket === 'upcoming' && !banner.isRerun)
+    .sort((a, b) => Date.parse(a.startTime ?? '') - Date.parse(b.startTime ?? ''))
+  return upcoming[0] ?? null
 }
 
 /** 归档分组 */
@@ -287,12 +289,17 @@ export function buildStandard(): {
     .map((id) => goodsIndex.get(id))
     .filter((goods): goods is GoodsEntry => Boolean(goods))
 
-  const joinBanner = gacha.banners.find((banner) => banner.name === '星途一载·予缘重聚')
-  const source = joinBanner?.name ?? '星途一载·予缘重聚'
-  const date = joinBanner?.endTime?.slice(0, 10) ?? '2026-11-10'
-  const reason = `${source}结束后加入常驻`
+  /** 常驻新增的日期与来源 按角色分别记录 已记录过的保持不变 */
+  const arrivals = gacha.standardArrivals ?? {}
+  type Arrival = { date: string, source: string, bannerId: number | null }
+  const arrivalOf = (goods: GoodsEntry): Arrival => arrivals[goods.id] ?? {
+    date: gacha.generatedAt.slice(0, 10),
+    source: '版本更新',
+    bannerId: null
+  }
 
   /** 旅人入常驻时 同期限定池的五星秘纹作为伴生入池货物 */
+  const discArrivals = new Map<number, Arrival>()
   const pairedDiscs = (items: GoodsEntry[]): GoodsEntry[] => {
     const result: GoodsEntry[] = []
     for (const goods of items) {
@@ -304,29 +311,39 @@ export function buildStandard(): {
         !banner.permanent && banner.id !== limited.id &&
         banner.startTime === limited.startTime && banner.endTime === limited.endTime)
       const disc = paired?.goods.find((item) => item.featured && item.rarity === 5 && item.kind === 'disc')
-      if (disc && !result.some((item) => item.id === disc.id)) result.push(disc)
+      if (disc && !result.some((item) => item.id === disc.id)) {
+        result.push(disc)
+        discArrivals.set(disc.id, arrivalOf(goods))
+      }
     }
     return result
   }
 
   const discAdditions = pairedDiscs(additions)
-  const groups: StandardArrivalGroup[] = []
-  if (additions.length > 0) {
-    groups.push({
-      date, source, reason, kind: 'trekker',
-      bannerId: joinBanner?.id ?? null,
-      bannerFile: joinBanner?.assets.display ?? null,
-      goods: additions
-    })
+  const groupMap = new Map<string, StandardArrivalGroup>()
+  const addGroup = (goods: GoodsEntry, arrival: Arrival, kind: 'trekker' | 'disc'): void => {
+    const key = `${arrival.date}|${arrival.source}|${kind}`
+    let group = groupMap.get(key)
+    if (!group) {
+      const banner = arrival.bannerId === null
+        ? undefined
+        : gacha.banners.find((item) => item.id === arrival.bannerId)
+      group = {
+        date: arrival.date,
+        source: arrival.source,
+        reason: arrival.bannerId === null ? `${arrival.source}加入常驻` : `${arrival.source}结束后加入常驻`,
+        kind,
+        bannerId: arrival.bannerId,
+        bannerFile: banner?.assets.display ?? null,
+        goods: []
+      }
+      groupMap.set(key, group)
+    }
+    if (!group.goods.some((item) => item.id === goods.id)) group.goods.push(goods)
   }
-  if (discAdditions.length > 0) {
-    groups.push({
-      date, source, reason, kind: 'disc',
-      bannerId: joinBanner?.id ?? null,
-      bannerFile: joinBanner?.assets.display ?? null,
-      goods: discAdditions
-    })
-  }
+  for (const goods of additions) addGroup(goods, arrivalOf(goods), 'trekker')
+  for (const goods of discAdditions) addGroup(goods, discArrivals.get(goods.id) ?? arrivalOf(goods), 'disc')
+  const groups = [...groupMap.values()].sort((a, b) => b.date.localeCompare(a.date))
 
   const catalogOf = (gachaType: number): StandardRarityGroup[] => {
     const banner = gacha.banners.find((item) => item.gachaType === gachaType)

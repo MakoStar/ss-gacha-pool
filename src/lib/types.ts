@@ -94,6 +94,7 @@ export interface GachaData {
   source: string
   featuredId: number
   banners: BannerEntry[]
+  standardArrivals?: Record<string, { date: string, source: string, bannerId: number | null }>
   catalogs: {
     characters: CharacterRecord[]
     discs: DiscRecord[]

@@ -608,7 +608,28 @@ if (local) {
   process.exit(0)
 }
 
-/** 还原历史卡池的常驻清单 尚未入池的常驻货物不应出现在更早的卡池里 */
+/** 常驻新增货物的入池记录 已记录的日期保持不变 */
+function buildStandardArrivals(banners, snapshot) {
+  const result = { ...(snapshot?.standardArrivals ?? {}) }
+  const starter = banners.find((banner) => Number(banner.gachaType) === 5)
+  const permanent = banners.find((banner) => Number(banner.gachaType) === 2)
+  if (!starter || !permanent?.poolSnapshot) return result
+  const baseline = new Set(starter.goods.map((item) => item.id))
+  const today = new Date().toISOString().slice(0, 10)
+  for (const id of permanent.poolSnapshot.fiveStar ?? []) {
+    const key = String(id)
+    if (baseline.has(Number(id)) || result[key]) continue
+    const source = banners.find((banner) => Number(banner.gachaType) === 10 && banner.goods.some((item) => item.id === Number(id)))
+    result[key] = {
+      date: source?.endTime?.slice(0, 10) ?? today,
+      source: source?.name ?? '版本更新',
+      bannerId: source?.id ?? null
+    }
+  }
+  return result
+}
+
+
 function applyStandardTimeline(banners) {
   const starter = banners.find((banner) => Number(banner.gachaType) === 5)
   const permanentTrekker = banners.find((banner) => Number(banner.gachaType) === 2)
@@ -670,6 +691,7 @@ const data = {
   source: apiBase,
   featuredId: featured.id,
   banners,
+  standardArrivals: buildStandardArrivals(banners, snapshot),
   catalogs: {
     characters: Array.from(catalogs.characters.values()),
     discs: Array.from(catalogs.discs.values())
