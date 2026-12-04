@@ -298,6 +298,21 @@ export function buildStandard(): {
     bannerId: null
   }
 
+  /** 入池当天把新常驻货物作为陪跑的当期卡池作为封面 */
+  const arrivalCover = (goods: GoodsEntry, date: string): BannerEntry | undefined => {
+    const matches = gacha.banners.filter((banner) => {
+      if (!banner.startTime) return false
+      const start = banner.startTime.slice(0, 10)
+      const end = banner.endTime?.slice(0, 10) ?? ''
+      if (start > date || (end && end < date)) return false
+      return banner.goods.some((item) => item.id === goods.id && !item.featured)
+    })
+    return matches.find((banner) => banner.poolKind === goods.kind && !banner.isRerun)
+      ?? matches.find((banner) => banner.poolKind === goods.kind)
+      ?? matches.find((banner) => !banner.isRerun)
+      ?? matches[0]
+  }
+
   /** 旅人入常驻时 同期限定池的五星秘纹作为伴生入池货物 */
   const discArrivals = new Map<number, Arrival>()
   const pairedDiscs = (items: GoodsEntry[]): GoodsEntry[] => {
@@ -326,14 +341,14 @@ export function buildStandard(): {
     let group = groupMap.get(key)
     if (!group) {
       const banner = arrival.bannerId === null
-        ? undefined
+        ? arrivalCover(goods, arrival.date)
         : gacha.banners.find((item) => item.id === arrival.bannerId)
       group = {
         date: arrival.date,
         source: arrival.source,
         reason: arrival.bannerId === null ? `${arrival.source}加入常驻` : `${arrival.source}结束后加入常驻`,
         kind,
-        bannerId: arrival.bannerId,
+        bannerId: banner?.id ?? null,
         bannerFile: banner?.assets.display ?? null,
         goods: []
       }
