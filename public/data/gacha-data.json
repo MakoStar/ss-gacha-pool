@@ -8,7 +8,7 @@
     "TW"
   ],
   "dataSource": "local",
-  "generatedAt": "2026-12-04T04:57:46.955Z",
+  "generatedAt": "2026-12-04T05:07:12.119Z",
   "source": "https://api.ennead.cc/stella",
   "featuredId": 10121,
   "banners": [
@@ -18560,6 +18560,29 @@
           "prob": 0.1
         },
         {
+          "id": 144,
+          "name": "千都世",
+          "i18n": {
+            "name": {
+              "CN": "千都世",
+              "EN": "Chitose",
+              "JP": "チトセ",
+              "KR": "치토세",
+              "TW": "千都世"
+            }
+          },
+          "element": "Aqua",
+          "kind": "trekker",
+          "rarity": 5,
+          "group": "ssr",
+          "featured": false,
+          "icon": "Chitose.png",
+          "portrait": "head_14401_XL.png",
+          "cnIcon": "head_14401_XXL.webp",
+          "cnDir": "head",
+          "prob": 0.1
+        },
+        {
           "id": 149,
           "name": "格芮",
           "i18n": {
@@ -18579,6 +18602,29 @@
           "icon": "Gerie.png",
           "portrait": "head_14901_XL.png",
           "cnIcon": "head_14901_XXL.webp",
+          "cnDir": "head",
+          "prob": 0.1
+        },
+        {
+          "id": 155,
+          "name": "希娅",
+          "i18n": {
+            "name": {
+              "CN": "希娅",
+              "EN": "Shia",
+              "JP": "シア",
+              "KR": "시아",
+              "TW": "希婭"
+            }
+          },
+          "element": "Lux",
+          "kind": "trekker",
+          "rarity": 5,
+          "group": "ssr",
+          "featured": false,
+          "icon": "Shia.png",
+          "portrait": "head_15501_XL.png",
+          "cnIcon": "head_15501_XXL.webp",
           "cnDir": "head",
           "prob": 0.1
         },
@@ -21599,6 +21645,29 @@
           "prob": 0.05
         },
         {
+          "id": 214026,
+          "name": "潋滟故池水",
+          "i18n": {
+            "name": {
+              "CN": "潋滟故池水",
+              "EN": "Sword Against Stream",
+              "JP": "古池の水音",
+              "KR": "반짝이는 옛 연못",
+              "TW": "瀲灩故池水"
+            }
+          },
+          "element": "Aqua",
+          "kind": "disc",
+          "rarity": 5,
+          "group": "ssr",
+          "featured": false,
+          "icon": "outfit_4026_b.png",
+          "portrait": null,
+          "cnIcon": "outfit_4026_b.webp",
+          "cnDir": "outfit",
+          "prob": 0.05
+        },
+        {
           "id": 214027,
           "name": "龙飞凤舞",
           "i18n": {
@@ -21687,6 +21756,29 @@
           "icon": "outfit_4037_b.png",
           "portrait": null,
           "cnIcon": "outfit_4037_b.webp",
+          "cnDir": "outfit",
+          "prob": 0.05
+        },
+        {
+          "id": 214038,
+          "name": "波光漫游",
+          "i18n": {
+            "name": {
+              "CN": "波光漫游",
+              "EN": "Ripples of Nostalgia",
+              "JP": "波にゆられて",
+              "KR": "파도빛 유랑",
+              "TW": "波光漫游"
+            }
+          },
+          "element": "Lux",
+          "kind": "disc",
+          "rarity": 5,
+          "group": "ssr",
+          "featured": false,
+          "icon": "outfit_4038_b.png",
+          "portrait": null,
+          "cnIcon": "outfit_4038_b.webp",
           "cnDir": "outfit",
           "prob": 0.05
         },
@@ -106187,12 +106279,12 @@
       "bannerId": null
     },
     "144": {
-      "date": "2026-11-10",
+      "date": "2026-10-20",
       "source": "星途一载·予缘重聚",
       "bannerId": 1001
     },
     "155": {
-      "date": "2026-11-10",
+      "date": "2026-10-20",
       "source": "星途一载·予缘重聚",
       "bannerId": 1001
     }

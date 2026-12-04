@@ -616,12 +616,17 @@ function buildStandardArrivals(banners, snapshot) {
   if (!starter || !permanent?.poolSnapshot) return result
   const baseline = new Set(starter.goods.map((item) => item.id))
   const today = new Date().toISOString().slice(0, 10)
+  for (const record of Object.values(result)) {
+    if (!record.bannerId) continue
+    const source = banners.find((banner) => banner.id === record.bannerId && Number(banner.gachaType) === 10 && banner.startTime)
+    if (source) record.date = source.startTime.slice(0, 10)
+  }
   for (const id of permanent.poolSnapshot.fiveStar ?? []) {
     const key = String(id)
     if (baseline.has(Number(id)) || result[key]) continue
     const source = banners.find((banner) => Number(banner.gachaType) === 10 && banner.goods.some((item) => item.id === Number(id)))
     result[key] = {
-      date: source?.endTime?.slice(0, 10) ?? today,
+      date: source?.startTime?.slice(0, 10) ?? today,
       source: source?.name ?? '版本更新',
       bannerId: source?.id ?? null
     }

@@ -346,7 +346,7 @@ export function buildStandard(): {
       group = {
         date: arrival.date,
         source: arrival.source,
-        reason: arrival.bannerId === null ? `${arrival.source}加入常驻` : `${arrival.source}结束后加入常驻`,
+        reason: `${arrival.source}加入常驻`,
         kind,
         bannerId: banner?.id ?? null,
         bannerFile: banner?.assets.display ?? null,
