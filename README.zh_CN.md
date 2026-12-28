@@ -1,14 +1,14 @@
+<div align="center">
+
 # ss-gacha-pool
 
-**中文** | [English](README.md)
-
-![version](https://img.shields.io/badge/version-1.0.0-7c3aed?style=flat-square)
-![license](https://img.shields.io/github/license/MakoStar/ss-gacha-pool?style=flat-square)
-![deploy](https://github.com/MakoStar/ss-gacha-pool/actions/workflows/deploy.yml/badge.svg?style=flat-square)
-![Astro](https://img.shields.io/badge/Astro-7.4.1-ff5d01?style=flat-square&logo=astro&logoColor=white)
-![pnpm](https://img.shields.io/badge/pnpm-12.21.0-f69220?style=flat-square&logo=pnpm&logoColor=white)
-
 Stella Sora 卡池档案站，提供卡池一览、概率详情、登场时间线与复刻统计。
+
+![v1.0.0](https://img.shields.io/badge/v1.0.0-7c3aed?style=flat-square) ![GPL-3.0](https://img.shields.io/badge/GPL--3.0-2ea44f?style=flat-square) ![CI](https://img.shields.io/github/actions/workflow/status/MakoStar/ss-gacha-pool/deploy.yml?label=CI&style=flat-square) ![Astro](https://img.shields.io/badge/Astro-ff5d01?style=flat-square&logo=astro&logoColor=white) ![pnpm](https://img.shields.io/badge/pnpm-f69220?style=flat-square&logo=pnpm&logoColor=white)
+
+[English](README.md) | 简体中文
+
+</div>
 
 站点：https://makostar.github.io/ss-gacha-pool/
 

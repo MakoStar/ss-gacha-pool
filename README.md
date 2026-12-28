@@ -1,14 +1,14 @@
+<div align="center">
+
 # ss-gacha-pool
 
-[中文](README_CN.md) | **English**
-
-![version](https://img.shields.io/badge/version-1.0.0-7c3aed?style=flat-square)
-![license](https://img.shields.io/github/license/MakoStar/ss-gacha-pool?style=flat-square)
-![deploy](https://github.com/MakoStar/ss-gacha-pool/actions/workflows/deploy.yml/badge.svg?style=flat-square)
-![Astro](https://img.shields.io/badge/Astro-7.4.1-ff5d01?style=flat-square&logo=astro&logoColor=white)
-![pnpm](https://img.shields.io/badge/pnpm-12.21.0-f69220?style=flat-square&logo=pnpm&logoColor=white)
-
 A community archive for Stella Sora banners, rates, timelines and rerun statistics.
+
+![v1.0.0](https://img.shields.io/badge/v1.0.0-7c3aed?style=flat-square) ![GPL-3.0](https://img.shields.io/badge/GPL--3.0-2ea44f?style=flat-square) ![CI](https://img.shields.io/github/actions/workflow/status/MakoStar/ss-gacha-pool/deploy.yml?label=CI&style=flat-square) ![Astro](https://img.shields.io/badge/Astro-ff5d01?style=flat-square&logo=astro&logoColor=white) ![pnpm](https://img.shields.io/badge/pnpm-f69220?style=flat-square&logo=pnpm&logoColor=white)
+
+English | [简体中文](README.zh_CN.md)
+
+</div>
 
 Site: https://makostar.github.io/ss-gacha-pool/
 
