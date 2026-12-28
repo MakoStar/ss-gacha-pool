@@ -1,4 +1,4 @@
-import { bannerProgress, formatPeriod, formatRelative, getBannerStatus, statusText } from '../lib/date'
+import { bannerProgress, formatPeriod, formatRelative, getBannerStatus, sinceTier, statusText } from '../lib/date'
 import { findBanner, getFilters, getLang, getSearch, groupGrids } from './state'
 
 /** 按实时状态把卡片移入对应分组 */
@@ -72,6 +72,7 @@ export function updateSinceCounters(): void {
     const days = daysSince(date)
     if (elapsed === null || days === null) continue
     node.innerHTML = `距上次 UP ${elapsed.days} 天<span class="hr-since-rest"> ${elapsed.rest}</span>`
+    node.dataset.sinceTier = String(sinceTier(elapsed.days))
     const bar = node.closest('.hr-main')?.querySelector<HTMLElement>('[data-since-bar]')
     if (bar) bar.style.width = `${Math.min(100, (days / 400) * 100)}%`
   }

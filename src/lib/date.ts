@@ -3,6 +3,16 @@ import { t, type Lang } from './i18n'
 
 export type BannerStatus = 'ongoing' | 'upcoming' | 'ended' | 'permanent'
 
+/** 距上次 UP 天数色阶 */
+export function sinceTier(days: number): number {
+  if (days >= 300) return 6
+  if (days >= 200) return 5
+  if (days >= 150) return 4
+  if (days >= 100) return 3
+  if (days >= 50) return 2
+  return 1
+}
+
 const dayMs = 86400000
 const hourMs = 3600000
 

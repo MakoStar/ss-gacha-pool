@@ -25,6 +25,7 @@ interface HistoryNode {
   bannerFile: string | null
   partnerBannerFile: string | null
   mates: HistoryGoods[]
+  historyUp?: boolean
 }
 
 interface HistoryPayload {
@@ -90,6 +91,7 @@ function sinceLastUpLabel(entry: HistoryPayload): string {
 function renderNode(node: HistoryNode, index: number, total: number): string {
   const gap = node.gap !== null ? `<em>间隔 ${node.gap} 天</em>` : '<em>首次 UP</em>'
   const span = durationLabel(node)
+  const historyTag = node.historyUp ? '<span class="ht-history-up">历史UP</span>' : ''
   const end = node.end ? formatDay(node.end) : '至今'
   const mates = node.mates.length > 0
     ? `<div class="ht-mates"><span class="ht-mates-label">同期陪跑</span>${node.mates.map((mate) => `<span class="ht-mate">${historyAvatar(mate)}<i>${escapeHtml(mate.name)}</i></span>`).join('')}</div>`
@@ -100,7 +102,7 @@ function renderNode(node: HistoryNode, index: number, total: number): string {
     : ''
   return `<li class="ht-node${index === total - 1 ? ' is-last' : ''}">
     <span class="ht-dot"></span>
-    <div class="ht-date">${formatDay(node.start)} – ${end} ${gap}${span}</div>
+    <div class="ht-date">${formatDay(node.start)} – ${end} ${gap}${span}${historyTag}</div>
     <div class="ht-body">
       ${historyBanner(node.bannerFile)}
       <div class="ht-item">

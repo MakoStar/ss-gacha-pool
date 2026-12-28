@@ -129,14 +129,22 @@ function bindDateJump(): void {
   input.addEventListener('change', jump)
 }
 
-/** 绑定返回顶部按钮 */
-function bindBackToTop(): void {
-  const button = document.querySelector<HTMLElement>('[data-back-to-top]')
-  if (!button) return
-  const sync = () => { button.hidden = window.scrollY < 480 }
+/** 绑定返回顶部与底部按钮 */
+function bindScrollButtons(): void {
+  const top = document.querySelector<HTMLElement>('[data-back-to-top]')
+  const bottom = document.querySelector<HTMLElement>('[data-back-to-bottom]')
+  if (!top && !bottom) return
+  const sync = () => {
+    const doc = document.documentElement
+    const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight)
+    if (top) top.hidden = window.scrollY < 480
+    if (bottom) bottom.hidden = maxScroll < 480 || window.scrollY + window.innerHeight > doc.scrollHeight - 240
+  }
   sync()
   window.addEventListener('scroll', sync, { passive: true })
-  button.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }))
+  window.addEventListener('resize', sync)
+  top?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }))
+  bottom?.addEventListener('click', () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }))
 }
 
 /** 处理事件委托点击 */
@@ -207,7 +215,7 @@ async function init(): Promise<void> {
     applyFilters()
   })
   searchClearClick()
-  bindBackToTop()
+  bindScrollButtons()
   bindDateJump()
   bindRosterTabs()
   bindRosterControls()

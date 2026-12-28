@@ -9,12 +9,19 @@ import { gacha, lang } from '../lib/data'
 
 interface Props {
   title: string
-  active: 'home' | 'timeline' | 'roster' | 'standard' | 'roster'
+  active: 'home' | 'timeline' | 'roster' | 'standard'
   description?: string
   preloadImage?: string | null
 }
 
 const { title, active, description = 'Stella Sora 卡池档案', preloadImage = null } = Astro.props
+const loadingTitles = {
+  home: '卡池档案 · 卡池',
+  timeline: '卡池档案 · 时间线',
+  roster: '卡池档案 · 复刻表',
+  standard: '卡池档案 · 常驻'
+}
+const loadingTitle = loadingTitles[active]
 const siteName = 'Stella Sora Gacha Pool Archive'
 const base = import.meta.env.BASE_URL
 const siteUrl = import.meta.env.SITE
@@ -92,7 +99,7 @@ const jsonLd = {
     </script>
   </head>
   <body>
-    <LoadingScreen />
+    <LoadingScreen title={loadingTitle} />
     <SiteNav active={active} />
 
     <main class="page-shell">

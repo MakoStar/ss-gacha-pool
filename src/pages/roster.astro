@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro'
 import HistoryRow from '../components/dialog/HistoryRow.astro'
 import HistoryDialog from '../components/dialog/HistoryDialog.astro'
-import { buildSuites, buildFourStars, upTypeBadge } from '../lib/data'
+import { buildSuites, buildFourStars, upCountBadge, upTypeBadge } from '../lib/data'
 import type { GoodsEntry } from '../lib/types'
 import { localized } from '../lib/i18n'
 
@@ -40,6 +40,7 @@ interface HistoryNode {
   bannerFile: string | null
   partnerBannerFile: string | null
   mates: Brief[]
+  historyUp?: boolean
 }
 
 interface HistoryEntry {
@@ -58,8 +59,10 @@ for (const suite of suites) {
   const nodes: HistoryNode[] = suite.appearances.map((node, index) => {
     const prev = index > 0 ? suite.appearances[index - 1].date : null
     const poolBanners = [node.banner, node.partner]
+    /** 同期陪跑包含本期其余全部 UP 旅人与秘纹 多 UP 池不漏卡 */
     const mates = [...new Set(poolBanners
-      .flatMap((banner) => banner.goods.filter((goods) => goods.featured && goods.rarity === 4))
+      .flatMap((banner) => banner.goods.filter((goods) =>
+        goods.featured && goods.rarity >= 4 && goods.id !== suite.trekker.id && goods.id !== suite.disc.id))
       .map((goods) => JSON.stringify(brief(goods))))]
       .map((item) => JSON.parse(item)) as Brief[]
     return {
@@ -72,7 +75,8 @@ for (const suite of suites) {
       partnerBanner: node.partner ? localized(node.partner.i18n?.name, 'CN') || node.partner.name : null,
       bannerFile: node.banner.assets.display,
       partnerBannerFile: node.partner?.assets.display ?? null,
-      mates
+      mates,
+      historyUp: node.historyUp
     }
   })
   const avg = nodes.length > 1
@@ -96,7 +100,8 @@ for (const suite of suites) {
       partnerBanner: node.mainBanner,
       bannerFile: node.partnerBannerFile ?? node.bannerFile,
       partnerBannerFile: node.bannerFile,
-      mates: node.mates
+      mates: node.mates,
+      historyUp: node.historyUp
     }))
   })
   suiteEntries.push({ travelerIndex: base, weaponIndex: base + 1 })
@@ -141,6 +146,8 @@ interface RowData {
   ongoing: boolean
   upcoming?: boolean
   upType?: { key: string, text: string }
+  upCount?: { key: string, text: string } | null
+  followUp: boolean
   permanentDate: string | null
   isPermanent: boolean
   sinceDate: string
@@ -160,9 +167,17 @@ interface PanelData {
   groups: RowGroup[]
 }
 
-const suiteUpType = (suite: ReturnType<typeof buildSuites>['suites'][number]) => {
+type Suite = ReturnType<typeof buildSuites>['suites'][number]
+/** 跟随其他卡池 UP 或复刻时按当期卡池的 UP 类型与数量展示 */
+const suiteUpType = (suite: Suite) => {
   if (suite.permanent) return { key: 'permanent', text: '常驻' }
   return upTypeBadge(suite.appearances[suite.appearances.length - 1].banner)
+}
+const suiteUpCount = (suite: Suite) => {
+  const badges = suite.appearances.map((node) => upCountBadge(node.banner)).filter(Boolean)
+  if (badges.some((badge) => badge?.key === 'multi')) return { key: 'multi', text: '多UP' }
+  if (badges.some((badge) => badge?.key === 'double')) return { key: 'double', text: '双UP' }
+  return badges[0] ?? null
 }
 const suiteRows: RowData[] = suites.map((suite, index) => {
   const last = suite.appearances[suite.appearances.length - 1]
@@ -176,6 +191,8 @@ const suiteRows: RowData[] = suites.map((suite, index) => {
     ongoing: suite.ongoing,
     upcoming: suite.upcoming,
     upType: suiteUpType(suite),
+    upCount: suiteUpCount(suite),
+    followUp: suite.appearances[suite.appearances.length - 1].historyUp,
     permanentDate: suite.permanentDate,
     isPermanent: suite.permanent,
     sinceDate: suite.sinceDate,
@@ -201,6 +218,8 @@ const fourRows = (kind: 'traveler' | 'weapon'): RowData[] => {
       ongoing: isLive(lastBanner.endTime),
       /** 4★ 为陪跑位 不标注卡池的限定/限时 UP 类型 */
       upType: undefined,
+      upCount: null,
+      followUp: false,
       permanentDate: null,
       isPermanent: false,
       sinceDate: record.sinceDate,
@@ -286,6 +305,20 @@ const oldestPermanentName = oldestPermanent ? suiteName(oldestPermanent) : ''
           aria-pressed={item.key === 'exclude-permanent' ? 'true' : 'false'}
         >{item.label}</button>
       ))}
+      {[
+        { key: 'days-50', label: '50天+' },
+        { key: 'days-100', label: '100天+' },
+        { key: 'days-150', label: '150天+' },
+        { key: 'days-200', label: '200天+' },
+        { key: 'days-300', label: '300天+' }
+      ].map((item) => (
+        <button
+          type="button"
+          class="filter-button"
+          data-roster-filter={item.key}
+          aria-pressed="false"
+        >{item.label}</button>
+      ))}
     </div>
   </div>
 
@@ -324,6 +357,8 @@ const oldestPermanentName = oldestPermanent ? suiteName(oldestPermanent) : ''
               ongoing={row.ongoing}
               upcoming={row.upcoming}
               upType={row.upType}
+              upCount={row.upCount}
+              followUp={row.followUp}
               permanentDate={row.permanentDate}
               sinceDate={row.sinceDate}
               sinceLast={row.sinceLast}

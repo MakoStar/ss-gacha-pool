@@ -59,10 +59,10 @@ export function archiveGroups() {
   }))
 }
 
-/** 卡池 UP 货物 无 UP 时回退前三个 */
-export function upGoods(banner: BannerEntry, limit = 3) {
+/** 卡池全部 UP 货物 无 UP 时回退前三个 */
+export function upGoods(banner: BannerEntry) {
   const featured = banner.goods.filter((goods) => goods.featured)
-  return (featured.length > 0 ? featured : banner.goods).slice(0, limit)
+  return featured.length > 0 ? featured : banner.goods.slice(0, 3)
 }
 
 /** UP 类型徽章 限定 限时 常驻 特殊 */
@@ -78,6 +78,15 @@ export function upTypeBadge(banner: BannerEntry): UpTypeBadge {
   if (list.includes('permanent')) return { key: 'permanent', text: '常驻' }
   if (list.includes('special')) return { key: 'special', text: '特殊' }
   return { key: 'standard', text: '限时' }
+}
+
+/** 卡池 5★ UP 数量徽章 单UP 双UP 多UP */
+export function upCountBadge(banner: BannerEntry): { key: 'single' | 'double' | 'multi', text: string } | null {
+  const count = banner.goods.filter((goods) => goods.featured && goods.rarity === 5).length
+  if (count === 1) return { key: 'single', text: '单UP' }
+  if (count === 2) return { key: 'double', text: '双UP' }
+  if (count > 2) return { key: 'multi', text: '多UP' }
+  return null
 }
 
 /** 卡池持续天数 */
@@ -123,7 +132,7 @@ export function buildPeriods(): { periods: TimelinePeriod[], total: number, ongo
       end: list[0].endTime as string,
       days,
       status: getBannerStatus(list[0], now),
-      pools: list.map((banner) => ({ banner, up: upGoods(banner, 3) }))
+      pools: list.map((banner) => ({ banner, up: upGoods(banner) }))
     }
   })
   periods.sort((a, b) => Date.parse(b.start) - Date.parse(a.start))
@@ -158,7 +167,7 @@ function daysSinceEnd(now: number, end: string): number {
 export interface SuitePair {
   trekker: GoodsEntry
   disc: GoodsEntry
-  appearances: { date: string, banner: BannerEntry, partner: BannerEntry, partnerDisc?: GoodsEntry }[]
+  appearances: { date: string, banner: BannerEntry, partner: BannerEntry, partnerDisc?: GoodsEntry, historyUp: boolean }[]
   ongoing: boolean
   upcoming: boolean
   sinceDate: string
@@ -225,6 +234,7 @@ export function buildSuites(): { suites: SuitePair[], total: number, recurring: 
     const appearances = sorted.map((banner) => ({
       date: banner.startTime as string,
       banner,
+      historyUp: banner.goods.find((entry) => entry.id === goods.id)?.historyUp === true,
       ...partnerOf(banner, goods)
     }))
     const permanent = permanentTrekkerIds.has(goods.id) || arrivalDateOf(goods.id) !== null

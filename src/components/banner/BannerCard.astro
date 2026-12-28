@@ -3,6 +3,7 @@ import type { BannerEntry } from '../../lib/types'
 import { bannerChain } from '../../lib/assets'
 import { formatPeriod, formatRelative, getBannerStatus, statusText } from '../../lib/date'
 import { localized, type Lang } from '../../lib/i18n'
+import { upCountBadge } from '../../lib/data'
 import TypeBadge from '../goods/TypeBadge.astro'
 import GoodsIcon from '../goods/GoodsIcon.astro'
 
@@ -17,8 +18,12 @@ const cover = bannerChain(banner.assets.display, lang)
 const coverChain = cover && cover.chain.length > 0 ? encodeURIComponent(JSON.stringify(cover.chain)) : ''
 const name = localized(banner.i18n?.name, lang) || banner.name
 const typeLabel = localized(banner.i18n?.type, lang) || banner.type
-const featuredGoods = banner.goods.filter((goods) => goods.featured).slice(0, 3)
+/** 展示全部 UP 旅人与秘纹 无 UP 时回退前三个 */
+const featuredGoods = banner.goods.filter((goods) => goods.featured)
 const displayGoods = featuredGoods.length > 0 ? featuredGoods : banner.goods.slice(0, 3)
+const upBadge = upCountBadge(banner)
+const typeBadges = banner.badges.filter((badge) => badge !== 'rerun')
+const hasRerun = banner.badges.includes('rerun')
 const relative = formatRelative(banner, new Date(), lang)
 
 /** 搜索范围包含各语言名称 卡池编号 类型与货物名 */
@@ -66,7 +71,9 @@ const searchText = [
   <div class="card-body">
     <div class="card-badges">
       <span class="status-pill" data-status-pill data-status-text={status}>{statusText(status, lang)}</span>
-      {banner.badges.map((badge) => <TypeBadge kind={badge} lang={lang} small />)}
+      {typeBadges.map((badge) => <TypeBadge kind={badge} lang={lang} small />)}
+      {upBadge && <span class="type-badge badge-small badge-up-count">{upBadge.text}</span>}
+      {hasRerun && <TypeBadge kind="rerun" lang={lang} small />}
     </div>
     <h3 class="card-title">
       <button type="button" data-action="details" data-banner-id={banner.id} data-banner-name data-localized-name={JSON.stringify(banner.i18n?.name ?? {})}>
@@ -81,7 +88,7 @@ const searchText = [
   </div>
 
   {displayGoods.length > 0 && (
-    <div class="card-goods">
+    <div class={`card-goods${displayGoods.length > 3 ? ' is-wide' : ''}`}>
       {displayGoods.map((goods) => (
         <GoodsIcon goods={goods} bannerId={banner.id} lang={lang} size="xs" showName={false} />
       ))}

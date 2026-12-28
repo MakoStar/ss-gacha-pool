@@ -1,5 +1,10 @@
 ---
 /** 资源加载完成前的全屏引导 */
+interface Props {
+  title?: string
+}
+
+const { title = '卡池档案' } = Astro.props
 ---
 
 <div class="load-veil" id="loading-screen" role="status" aria-live="polite">
@@ -16,7 +21,7 @@
     </div>
 
     <div class="load-eyebrow">STELLA SORA · GACHA ARCHIVE</div>
-    <div class="load-title">卡池档案</div>
+    <div class="load-title">{title}</div>
 
     <div class="load-readout">
       <div class="load-readout-main">

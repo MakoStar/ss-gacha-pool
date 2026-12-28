@@ -2,7 +2,7 @@
 import type { GoodsEntry } from '../../lib/types'
 import { goodsCardHtml } from '../../lib/card'
 import { bannerChain } from '../../lib/assets'
-import { formatDate } from '../../lib/date'
+import { formatDate, sinceTier } from '../../lib/date'
 import { localized } from '../../lib/i18n'
 
 interface Props {
@@ -15,6 +15,8 @@ interface Props {
   ongoing: boolean
   upcoming?: boolean
   upType?: { key: string, text: string }
+  upCount?: { key: string, text: string } | null
+  followUp?: boolean
   /** 加入常驻池的日期 初始常驻为 null */
   permanentDate?: string | null
   /** 最近一次卡池的结束时间 用于计算等待时长 */
@@ -24,7 +26,7 @@ interface Props {
   searchText?: string
 }
 
-const { entryIndex, main, partner, count, first, last, ongoing, upcoming, upType, permanentDate, sinceDate, sinceLast, bannerFile, searchText } = Astro.props
+const { entryIndex, main, partner, count, first, last, ongoing, upcoming, upType, upCount, followUp, permanentDate, sinceDate, sinceLast, bannerFile, searchText } = Astro.props
 const mainName = localized(main.i18n?.name, 'CN') || main.name
 const partnerName = partner ? localized(partner.i18n?.name, 'CN') || partner.name : ''
 const mainCard = goodsCardHtml(main, { lang: 'CN' })
@@ -38,7 +40,7 @@ const statusText = upcoming
     ? '本轮 UP 进行中'
     : `距上次 UP ${sinceLast} 天`
 const arrivalText = permanentDate ? `${formatDate(permanentDate)} 入常驻` : ''
-const search = [mainName, partnerName, upType?.text ?? '', arrivalText, searchText ?? '']
+const search = [mainName, partnerName, upType?.text ?? '', upCount?.text ?? '', followUp ? '跟随UP' : '', arrivalText, searchText ?? '']
   .filter(Boolean).join(' ').toLowerCase()
 ---
 
@@ -50,6 +52,7 @@ const search = [mainName, partnerName, upType?.text ?? '', arrivalText, searchTe
   data-up-type={upType?.key ?? ''}
   data-permanent={upType?.key === 'permanent' ? 'true' : 'false'}
   data-count={count}
+  data-since-last={sinceLast}
   data-search={search}
   title={partner ? `${mainName} × ${partnerName}` : mainName}
 >
@@ -66,6 +69,8 @@ const search = [mainName, partnerName, upType?.text ?? '', arrivalText, searchTe
         {partner && partnerName}
       </b>
       {upType && <span class={`type-badge badge-${upType.key} badge-small`}>{upType.text}</span>}
+      {upCount && <span class="type-badge badge-small badge-up-count">{upCount.text}</span>}
+      {followUp && <span class="type-badge badge-small badge-follow">跟随UP</span>}
       {arrivalText && <span class="type-badge badge-small badge-arrival">{arrivalText}</span>}
       {ongoing && <span class="status-pill" data-status-text="ongoing">进行中</span>}
       {upcoming && <span class="status-pill" data-status-text="upcoming">即将 UP</span>}
@@ -77,6 +82,7 @@ const search = [mainName, partnerName, upType?.text ?? '', arrivalText, searchTe
       <span
         class="hr-status"
         data-since-date={ongoing || upcoming ? undefined : sinceDate}
+        data-since-tier={sinceTier(sinceLast)}
       >{statusText}</span>
     </span>
     <span class="hr-bar" aria-hidden="true">

@@ -41,6 +41,11 @@ function matchesRow(row: HTMLElement, inPermanentGroup: boolean): boolean {
     const hit = states.some((key) => key === 'rerun' ? count > 1 : count <= 1)
     if (!hit) return false
   }
+  const days = ['50', '100', '150', '200', '300'].filter((key) => rosterFilters.has(`days-${key}`))
+  if (days.length > 0) {
+    const min = Math.min(...days.map(Number))
+    if (Number(row.dataset.sinceLast ?? 0) < min) return false
+  }
   return rosterQuery === '' || (row.dataset.search ?? '').includes(rosterQuery)
 }
 

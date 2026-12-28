@@ -123,7 +123,7 @@ function renderProbabilityTable(banner: BannerEntry): string {
       <tr class="prob-row${goods.featured ? ' is-up' : ''}">
         <td class="prob-kind"><span class="prob-type"><span class="prob-type-icon" style="-webkit-mask-image:url('${icon}');mask-image:url('${icon}')"></span>${escapeHtml(kind)}</span></td>
         <td class="prob-rank rarity-${goods.rarity}">${rankStarsHtml(goods.rarity)}${goods.featured ? '<b class="prob-up-tag">UP!</b>' : ''}</td>
-        <td class="prob-name">${escapeHtml(name)}</td>
+        <td class="prob-name"><span class="prob-goods">${goodsCardHtml(goods, { lang })}<span class="prob-goods-name">${escapeHtml(name)}</span></span></td>
         <td class="prob-value">${formatRate(goods.prob)}</td>
       </tr>`
   }).join('')
