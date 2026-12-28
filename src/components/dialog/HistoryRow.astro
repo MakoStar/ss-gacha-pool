@@ -13,13 +13,14 @@ interface Props {
   first: string
   last: string
   ongoing: boolean
+  upcoming?: boolean
   /** 最近一次卡池的结束时间 用于计算等待时长 */
   sinceDate: string
   sinceLast: number
   bannerFile: string | null
 }
 
-const { entryIndex, main, partner, count, first, last, ongoing, sinceDate, sinceLast, bannerFile } = Astro.props
+const { entryIndex, main, partner, count, first, last, ongoing, upcoming, sinceDate, sinceLast, bannerFile } = Astro.props
 const mainName = localized(main.i18n?.name, 'CN') || main.name
 const partnerName = partner ? localized(partner.i18n?.name, 'CN') || partner.name : ''
 const mainCard = goodsCardHtml(main, { lang: 'CN' })
@@ -27,11 +28,13 @@ const partnerCard = partner ? goodsCardHtml(partner, { lang: 'CN' }) : ''
 const cover = bannerChain(bannerFile, 'CN')
 const coverChain = cover && cover.chain.length > 0 ? encodeURIComponent(JSON.stringify(cover.chain)) : ''
 
-const statusText = ongoing
-  ? '本轮 UP 进行中'
-  : count > 1
-    ? `距上次复刻 ${sinceLast} 天`
-    : `尚未复刻 · 距首次登场 ${sinceLast} 天`
+const statusText = upcoming
+  ? '本轮 UP 即将开放'
+  : ongoing
+    ? '本轮 UP 进行中'
+    : count > 1
+      ? `距上次复刻 ${sinceLast} 天`
+      : `尚未复刻 · 距首次登场 ${sinceLast} 天`
 ---
 
 <button
@@ -55,13 +58,14 @@ const statusText = ongoing
       </b>
       <span class="hr-count">{count > 1 ? `登场 ${count} 次` : '仅登场 1 次'}</span>
       {ongoing && <span class="status-pill" data-status-text="ongoing">进行中</span>}
+      {upcoming && <span class="status-pill" data-status-text="upcoming">即将 UP</span>}
     </span>
     <span class="hr-line2">
       <span>首次 UP {formatDate(first)}</span>
       <span>最近登场 {formatDate(last)}</span>
       <span
         class="hr-status"
-        data-since-date={ongoing ? undefined : sinceDate}
+        data-since-date={ongoing || upcoming ? undefined : sinceDate}
         data-since-kind={count > 1 ? 'rerun' : 'first'}
       >{statusText}</span>
     </span>

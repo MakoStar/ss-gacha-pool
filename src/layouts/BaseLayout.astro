@@ -3,6 +3,7 @@ import '../styles/global.css'
 import SiteNav from '../components/layout/SiteNav.astro'
 import SiteFooter from '../components/layout/SiteFooter.astro'
 import BackToTop from '../components/layout/BackToTop.astro'
+import LoadingScreen from '../components/layout/LoadingScreen.astro'
 import RateDialog from '../components/dialog/RateDialog.astro'
 import { gacha, lang } from '../lib/data'
 
@@ -46,7 +47,7 @@ const jsonLd = {
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-lang={lang} data-theme="dark">
+<html lang="zh-CN" data-lang={lang} data-theme="dark" class="is-loading">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -62,6 +63,7 @@ const jsonLd = {
     <link rel="preconnect" href="https://api.ennead.cc" crossorigin />
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
     {preloadImage && <link rel="preload" as="image" href={preloadImage} fetchpriority="high" />}
+    <noscript><style>html.is-loading body > :not(.load-veil){visibility:visible}.load-veil{display:none}</style></noscript>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={siteName} />
     <meta property="og:locale" content="zh_CN" />
@@ -90,6 +92,7 @@ const jsonLd = {
     </script>
   </head>
   <body>
+    <LoadingScreen />
     <SiteNav active={active} />
 
     <main class="page-shell">

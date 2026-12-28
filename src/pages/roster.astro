@@ -135,6 +135,7 @@ interface RowData {
   first: string
   last: string
   ongoing: boolean
+  upcoming?: boolean
   sinceDate: string
   sinceLast: number
   bannerFile: string | null
@@ -159,6 +160,7 @@ const suiteRows = suites.map((suite, index) => ({
   first: suite.appearances[0].date,
   last: suite.appearances[suite.appearances.length - 1].date,
   ongoing: suite.ongoing,
+  upcoming: suite.upcoming,
   sinceDate: suite.sinceDate,
   sinceLast: suite.sinceLast,
   bannerFile: suite.appearances[suite.appearances.length - 1].banner.assets.display
@@ -187,8 +189,8 @@ const fourRows = (kind: 'traveler' | 'weapon'): RowData[] => {
 }
 
 const splitGroups = (rows: RowData[]): RowGroup[] => {
-  const live = rows.filter((row) => row.ongoing)
-  const past = rows.filter((row) => !row.ongoing)
+  const live = rows.filter((row) => row.ongoing || row.upcoming)
+  const past = rows.filter((row) => !row.ongoing && !row.upcoming)
   const groups: RowGroup[] = []
   if (live.length > 0) groups.push({ title: '当前 UP', rows: live })
   if (past.length > 0) groups.push({ title: '历史记录', rows: past })
@@ -248,6 +250,7 @@ const oldestName = oldest
               first={row.first}
               last={row.last}
               ongoing={row.ongoing}
+              upcoming={row.upcoming}
               sinceDate={row.sinceDate}
               sinceLast={row.sinceLast}
               bannerFile={row.bannerFile}

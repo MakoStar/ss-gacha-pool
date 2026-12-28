@@ -142,8 +142,9 @@ function daysSinceEnd(now: number, end: string): number {
 export interface SuitePair {
   trekker: GoodsEntry
   disc: GoodsEntry
-  appearances: { date: string, banner: BannerEntry, partner: BannerEntry }[]
+  appearances: { date: string, banner: BannerEntry, partner: BannerEntry, partnerDisc?: GoodsEntry }[]
   ongoing: boolean
+  upcoming: boolean
   sinceDate: string
   sinceLast: number
 }
@@ -160,35 +161,50 @@ export function buildSuites(): { suites: SuitePair[], total: number, recurring: 
       byTrekker.set(goods.id, entry)
     }
   }
+  /** 同期配对池 双 UP 时按主 UP 与历史 UP 对应配对 */
+  const partnerOf = (banner: BannerEntry, goods: GoodsEntry) => {
+    const historyUp = banner.goods.find((entry) => entry.id === goods.id)?.historyUp === true
+    const sameWindow = windows.get(`${banner.startTime}|${banner.endTime}`) ?? []
+    const candidates = sameWindow.filter((item) => item.id !== banner.id)
+    const findDisc = (match: boolean) => {
+      for (const item of candidates) {
+        if (item.poolKind !== 'disc') continue
+        const disc = item.goods.find((entry) =>
+          entry.featured && entry.rarity === 5 && entry.kind === 'disc' && (entry.historyUp === true) === match)
+        if (disc) return { partner: item, partnerDisc: disc }
+      }
+      return null
+    }
+    return findDisc(historyUp) ?? findDisc(false)
+      ?? { partner: candidates.find((item) => item.poolKind === 'disc') ?? candidates[0] ?? banner }
+  }
   const now = Date.now()
   const suites: SuitePair[] = [...byTrekker.values()].map(({ goods, banners }) => {
     const sorted = [...banners].sort((a, b) => Date.parse(a.startTime as string) - Date.parse(b.startTime as string))
-    const appearances = sorted.map((banner) => {
-      const sameWindow = windows.get(`${banner.startTime}|${banner.endTime}`) ?? []
-      const partner = sameWindow.find((item) => item.id !== banner.id && item.poolKind === 'disc')
-        ?? sameWindow.find((item) => item.id !== banner.id)
-        ?? banner
-      return { date: banner.startTime as string, banner, partner }
-    })
+    const appearances = sorted.map((banner) => ({
+      date: banner.startTime as string,
+      banner,
+      ...partnerOf(banner, goods)
+    }))
     return {
       trekker: goods,
       disc: { ...goods, id: -goods.id, name: '', kind: 'disc' } as GoodsEntry,
       appearances,
       ongoing: false,
+      upcoming: false,
       sinceDate: '',
       sinceLast: 0
     }
   })
   for (const suite of suites) {
     const first = suite.appearances[0]
-    const discWin = windows.get(`${first.banner.startTime}|${first.banner.endTime}`) ?? []
-    const discBanner = discWin.find((item) => item.poolKind === 'disc') ?? first.partner
-    const discFive = discBanner?.goods.find((entry) => entry.featured && entry.rarity === 5 && entry.kind === 'disc')
-    if (discFive) suite.disc = discFive
+    if (first.partnerDisc) suite.disc = first.partnerDisc
     const last = suite.appearances[suite.appearances.length - 1]
-    suite.ongoing = getBannerStatus(last.banner, new Date()) === 'ongoing'
-    suite.sinceDate = endOf(last.banner)
-    suite.sinceLast = daysSinceEnd(now, suite.sinceDate)
+    const status = getBannerStatus(last.banner, new Date())
+    suite.ongoing = status === 'ongoing'
+    suite.upcoming = status === 'upcoming'
+    suite.sinceDate = suite.upcoming ? '' : endOf(last.banner)
+    suite.sinceLast = suite.upcoming ? 0 : daysSinceEnd(now, suite.sinceDate)
   }
   suites.sort((a, b) => {
     if (a.ongoing !== b.ongoing) return a.ongoing ? -1 : 1
@@ -401,7 +417,3 @@ export function buildStandard(): {
 }
 
 /** 货物在 stelladb 的详情地址 */
-export function stelladbUrl(goods: { id: number, kind: string }): string {
-  const section = goods.kind === 'disc' ? 'disc' : 'trekker'
-  return `https://stelladb.pages.dev/${section}/${goods.id}`
-}

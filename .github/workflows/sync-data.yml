@@ -48,8 +48,16 @@ jobs:
             echo "data unchanged, skip commit"
             exit 0
           fi
+          DATA_DATE=$(date -u -d '+8 hours' '+%Y-%m-%d')
+          DATA_VERSION=$(git -C .data/ss-data log -1 --format=%s | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          if [ -z "$DATA_VERSION" ]; then
+            DATA_VERSION="${{ github.event.client_payload.version }}"
+          fi
+          if [ -z "$DATA_VERSION" ]; then
+            DATA_VERSION="unknown"
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add public/data/gacha-data.json
-          git commit -m "chore(data): sync gacha data snapshot"
+          git commit -m "chore(data): sync gacha data $DATA_DATE $DATA_VERSION"
           git push

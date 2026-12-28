@@ -1,7 +1,7 @@
 import { goodsCardHtml, rankStarsHtml } from '../lib/card'
 import { elementInfo } from '../lib/elements'
 import { localized, t } from '../lib/i18n'
-import { stelladbUrl } from '../lib/data'
+import { stelladbUrl } from '../lib/stelladb'
 import { formatPeriod } from '../lib/date'
 import type { BannerEntry, GoodsEntry, GoodsGroup } from '../lib/types'
 import {
@@ -45,14 +45,16 @@ function renderUpGroup(items: GoodsEntry[], rarity: number, rateText?: string): 
 function renderGoodsGrid(banner: BannerEntry): string {
   const lang = getLang()
   const notes = banner.notes?.[lang]
-  const upFive = banner.goods.filter((goods) => goods.featured && goods.rarity >= 5)
+  const upFive = banner.goods.filter((goods) => goods.featured && goods.rarity >= 5 && !goods.historyUp)
+  const upFiveHistory = banner.goods.filter((goods) => goods.featured && goods.rarity >= 5 && goods.historyUp)
   const upFour = banner.goods.filter((goods) => goods.featured && goods.rarity < 5)
   let html = ''
 
-  if (upFive.length || upFour.length) {
+  if (upFive.length || upFiveHistory.length || upFour.length) {
     html += `<section class="panel-section">`
     html += `<h4 class="panel-heading">${escapeHtml(notes?.upTitle || t(lang, 'dialog.upTitle'))}</h4>`
     if (upFive.length) html += renderUpGroup(upFive, 5, notes?.upFiveRate)
+    if (upFiveHistory.length) html += renderUpGroup(upFiveHistory, 5, notes?.upFiveHistoryRate)
     if (upFour.length) html += renderUpGroup(upFour, 4, notes?.upFourRate)
     html += '</section>'
   }

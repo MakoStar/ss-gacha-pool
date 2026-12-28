@@ -15,6 +15,8 @@ export interface GoodsEntry {
   rarity: 1 | 2 | 3 | 4 | 5
   group: GoodsGroup
   featured: boolean
+  /** 历史 UP 双 UP 池中的复刻角色 */
+  historyUp?: boolean
   icon: string | null
   portrait: string | null
   /** 国服镜像纹理文件名与目录 head 或 outfit */
@@ -27,6 +29,7 @@ export interface GoodsEntry {
 export interface BannerNotes {
   upTitle: string
   upFiveRate: string
+  upFiveHistoryRate?: string
   upFourRate: string
   listTitle: string
   groups: Record<GoodsGroup, string>

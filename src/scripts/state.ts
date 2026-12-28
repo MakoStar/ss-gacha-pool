@@ -1,15 +1,26 @@
-import gachaData from '../../public/data/gacha-data.json'
 import type { BannerEntry, GachaData, GoodsEntry, GoodsGroup } from '../lib/types'
 import type { Lang } from '../lib/i18n'
 import { localized } from '../lib/i18n'
 
-/** 站点快照与索引 */
-export const gacha = gachaData as unknown as GachaData
-export const bannerMap = new Map(gacha.banners.map((banner) => [banner.id, banner]))
+/** 站点快照与索引 运行时异步载入 */
+export const gacha = { banners: [], generatedAt: '' } as unknown as GachaData
+export const bannerMap = new Map<number, BannerEntry>()
 export const goodsIndex = new Map<number, GoodsEntry>()
-for (const banner of gacha.banners) {
-  for (const goods of banner.goods) {
-    if (!goodsIndex.has(goods.id)) goodsIndex.set(goods.id, goods)
+
+/** 载入站点数据快照 */
+export async function loadGacha(): Promise<void> {
+  const base = import.meta.env.BASE_URL
+  const response = await fetch(`${base}data/gacha-data.json`)
+  if (!response.ok) throw new Error(`Failed to load gacha data: ${response.status}`)
+  const data = await response.json() as GachaData
+  Object.assign(gacha, data)
+  bannerMap.clear()
+  goodsIndex.clear()
+  for (const banner of data.banners) {
+    bannerMap.set(banner.id, banner)
+    for (const goods of banner.goods) {
+      if (!goodsIndex.has(goods.id)) goodsIndex.set(goods.id, goods)
+    }
   }
 }
 

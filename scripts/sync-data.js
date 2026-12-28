@@ -256,11 +256,13 @@ function buildPkgProbabilities(gacha, local) {
   const total = Number(aRow?.Prob ?? 0)
   const bProb = Number(storage.BTypeProb ?? 0)
   const aUp = Number(storage.ATypeUpProb ?? 0)
+  const aHistoryUp = Number(storage.AHistoryUpTypeProb ?? 0)
   const bUp = Number(storage.BTypeUpProb ?? 0)
   const bGuarantee = Number(storage.BTypeGuaranteeProb ?? 0)
   const cProb = 10000 - total - bProb
   return {
     ATypeUpPkg: (total * aUp) / 10000,
+    AHistoryUpTypePKg: (total * aUp * aHistoryUp) / 100000000,
     ATypePkg: total * (1 - aUp / 10000),
     BTypeUpPkg: (bProb * bUp) / 10000,
     BGuaranteePkg: (bProb * bGuarantee) / 10000,
@@ -280,6 +282,7 @@ function dedupeGoods(entries) {
     }
     prev.prob += entry.prob || 0
     prev.featured = prev.featured || entry.featured
+    prev.historyUp = prev.historyUp || entry.historyUp
   }
   return [...merged.values()]
 }
@@ -289,6 +292,7 @@ function buildLocalGoods(gacha, local, catalogs) {
   const pkgProb = buildPkgProbabilities(gacha, local)
   const definitions = [
     { field: 'ATypeUpPkg', featured: true },
+    { field: 'AHistoryUpTypePKg', featured: true, historyUp: true },
     { field: 'BTypeUpPkg', featured: true },
     { field: 'ATypePkg', featured: false },
     { field: 'BTypePkg', featured: false },
@@ -306,7 +310,7 @@ function buildLocalGoods(gacha, local, catalogs) {
     const share = Number(pkgProb[definition.field] ?? 0)
     for (const row of rows) {
       const prob = ((row.weight || 1) / totalWeight) * share / 10000 * 100
-      const entry = { ...makeGoodsEntry(row.id, local, catalogs), featured: definition.featured, prob }
+      const entry = { ...makeGoodsEntry(row.id, local, catalogs), featured: definition.featured, historyUp: definition.historyUp === true, prob }
       if (definition.featured) upEntries.push(entry)
       else poolEntries.push(entry)
     }
@@ -351,7 +355,10 @@ function contentNameOf(local, id, lang) {
 /** 生成单个卡池数据 */
 function buildNotes(loaders, typeRecord, nameI18n, gacha, local) {
   const mainUpId = (local.packages.get(Number(gacha.ATypeUpPkg ?? 0)) ?? [])[0]?.id
+  const historyUpId = (local.packages.get(Number(gacha.AHistoryUpTypePKg ?? 0)) ?? [])[0]?.id
   const subUpIds = (local.packages.get(Number(gacha.BTypeUpPkg ?? 0)) ?? []).map((row) => row.id)
+  const storage = local.storage[String(gacha.StorageId)] ?? {}
+  const historyRate = Number(storage.ATypeUpShowProb ?? 0) * Number(storage.AHistoryUpTypeProb ?? 0) / 10000
   const notes = {}
   for (const lang of LANGUAGES) {
     const table = loaders[lang]?.gachaType ?? {}
@@ -360,8 +367,13 @@ function buildNotes(loaders, typeRecord, nameI18n, gacha, local) {
       return key ? (table[key] ?? '') : ''
     }
     const upFive = mainUpId !== undefined ? contentNameOf(local, mainUpId, lang) : ''
+    const upHistory = historyUpId !== undefined ? contentNameOf(local, historyUpId, lang) : ''
     const upFour = subUpIds.slice(0, 2).map((id) => contentNameOf(local, id, lang))
-    const values = [nameI18n[lang] ?? '', upFive, upFour[0] ?? '', upFour[1] ?? '']
+    const guarantee = gacha.GuaranteeTid ? contentNameOf(local, Number(gacha.GuaranteeTid), lang) : ''
+    const values = [nameI18n[lang] ?? '', upFive, upFour[0] ?? '', upFour[1] ?? '', upHistory, guarantee]
+    const upFiveHistoryRate = historyUpId !== undefined && text('Desc4')
+      ? text('Desc4').replace(/[\d.]+%/, `${historyRate.toFixed(3)}%`)
+      : ''
     const sections = []
     for (const index of [1, 2, 3]) {
       const body = text(`Desc${index}`)
@@ -373,6 +385,7 @@ function buildNotes(loaders, typeRecord, nameI18n, gacha, local) {
     notes[lang] = {
       upTitle: text('Title4'),
       upFiveRate: text('Desc4'),
+      upFiveHistoryRate,
       upFourRate: text('Desc5'),
       listTitle: text('Title5'),
       groups: {

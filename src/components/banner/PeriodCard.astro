@@ -25,9 +25,11 @@ const endShort = formatDate(period.end)
     <span class="pc-days">{period.days} 天</span>
     <span class="status-pill" data-status-text={period.status}>{statusLabel}</span>
   </header>
-  <div class="pc-progress" data-status={period.status} aria-hidden="true">
-    <span class="pc-progress-fill" style={`width:${progress}%`}></span>
-  </div>
+  {period.status !== 'ended' && (
+    <div class="pc-progress" data-status={period.status} aria-hidden="true">
+      <span class="pc-progress-fill" style={`width:${progress}%`}></span>
+    </div>
+  )}
 
   <div class="pc-pools">
     {period.pools.map((pool) => {

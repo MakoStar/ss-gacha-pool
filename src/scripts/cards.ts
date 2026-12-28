@@ -53,7 +53,7 @@ function daysSince(date: string): number | null {
   return Number.isFinite(stamp) ? Math.max(0, Math.floor((Date.now() - stamp) / 86400000)) : null
 }
 
-/** 距今的天 时 分 秒 */
+/** 距今的天 时 分 */
 function elapsedLabel(date: string): { days: number, rest: string } | null {
   const stamp = Date.parse(date)
   if (!Number.isFinite(stamp)) return null
@@ -61,8 +61,7 @@ function elapsedLabel(date: string): { days: number, rest: string } | null {
   const days = Math.floor(diff / 86400000)
   const hours = Math.floor((diff % 86400000) / 3600000)
   const minutes = Math.floor((diff % 3600000) / 60000)
-  const seconds = Math.floor((diff % 60000) / 1000)
-  return { days, rest: `${hours} 小时 ${minutes} 分 ${seconds} 秒` }
+  return { days, rest: `${hours} 小时 ${minutes} 分` }
 }
 
 /** 刷新复刻等待时间 构建期写入的数值会随日期过期 */

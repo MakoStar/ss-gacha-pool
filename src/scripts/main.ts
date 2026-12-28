@@ -1,7 +1,7 @@
 import type { Lang } from '../lib/i18n'
 import { LANGUAGES, languageMeta, saveLanguage, t } from '../lib/i18n'
 import {
-  dialog, getFilter, getLang, historyDialog, nameOf, searchInput, setActiveTab, setLang, setSearch
+  dialog, getFilter, getLang, historyDialog, loadGacha, nameOf, searchInput, setActiveTab, setLang, setSearch
 } from './state'
 import { applyTheme, switchTheme } from './theme'
 import { applyRegionImages, bindImageFallbacks } from './images'
@@ -9,6 +9,9 @@ import { applyFilters, regroupCards, updateLiveState, updateSinceCounters } from
 import { refreshDialog } from './dialog'
 import { closeHistoryDialog, openHistoryDialog } from './history'
 import { closeRateDialog, openRateDialog } from './dialog'
+import { markDataReady, startLoading, waitForResources } from './loading'
+
+startLoading()
 
 /** 将当前语言应用到所有节点 */
 function applyLanguage(): void {
@@ -177,7 +180,9 @@ function handleDocumentClick(event: MouseEvent): void {
 }
 
 /** 初始化页面行为 */
-function init(): void {
+async function init(): Promise<void> {
+  await loadGacha()
+  markDataReady()
   applyTheme()
   applyLanguage()
   regroupCards()
@@ -203,10 +208,11 @@ function init(): void {
   })
   window.setInterval(() => {
     updateLiveState()
+    updateSinceCounters()
     regroupCards()
     applyFilters()
   }, 60000)
-  window.setInterval(updateSinceCounters, 1000)
+  await waitForResources()
 }
 
 /** 绑定搜索清除按钮 */
