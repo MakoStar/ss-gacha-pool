@@ -1,23 +1,35 @@
 # ss-gacha-pool
 
-Stella Sora 卡池档案站。
+[中文](README_CN.md) | **English**
 
-## 食用方法 / Usage
+![version](https://img.shields.io/badge/version-1.0.0-7c3aed?style=flat-square)
+![license](https://img.shields.io/github/license/MakoStar/ss-gacha-pool?style=flat-square)
+![deploy](https://github.com/MakoStar/ss-gacha-pool/actions/workflows/deploy.yml/badge.svg?style=flat-square)
+![Astro](https://img.shields.io/badge/Astro-7.4.1-ff5d01?style=flat-square&logo=astro&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-12.21.0-f69220?style=flat-square&logo=pnpm&logoColor=white)
+
+A community archive for Stella Sora banners, rates, timelines and rerun statistics.
+
+Site: https://makostar.github.io/ss-gacha-pool/
+
+## Usage
 
 ```bash
 pnpm install
-pnpm dev        # 本地开发
-pnpm build      # 构建到 dist/
-pnpm preview    # 预览构建产物
+pnpm dev      # sync data and start dev server
+pnpm check    # type check
+pnpm build    # sync data and build to dist/
+pnpm preview  # preview the build
 ```
-## 特别致谢 / Acknowledgments
 
-- **[StellaSoraAPI](https://github.com/torikushiii/StellaSoraAPI)** — 图片资源API, 感谢 [@torikushiii](https://github.com/torikushiii)
+## Acknowledgments
 
-## 开源协议 / License
+- [StellaSoraAPI](https://github.com/torikushiii/StellaSoraAPI) — asset API, by [@torikushiii](https://github.com/torikushiii)
 
-本项目采用 [GNU General Public License v3.0](LICENSE) 协议开源。你可以自由使用、修改与再分发，衍生作品需以相同协议开放源代码。
+## License
 
-## 免责声明 / Disclaimer
+[GPL-3.0-or-later](LICENSE). Derivative works must remain open source under the same license.
 
-本项目为非官方社区项目，与 **`Yostar Games(悠星网络)`** 无任何关联。相关游戏资产、代码及其衍生内容的版权均归  **`Yostar Games(悠星网络)`** 及其合法权利人所有。本仓库提供的所有资源、工具与脚本仅供教育、学习及技术交流使用，严禁用于商业用途或违反相关平台规则。使用者需自行承担使用风险，因使用或依赖本仓库内容导致的账号封禁、数据丢失或其他任何直接或间接损失，本仓库维护者不承担任何责任。使用本仓库内容即代表您已阅读并同意本免责声明。
+## Disclaimer
+
+Unofficial community project, not affiliated with Yostar Games. All game assets and trademarks belong to their respective owners. For educational and technical exchange only; no commercial use.
