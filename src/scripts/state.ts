@@ -52,7 +52,7 @@ export type Theme = 'dark' | 'light'
 export const THEME_KEY = 'ss-gacha-pool-theme'
 let lang: Lang = 'CN'
 let theme = detectTheme()
-let currentFilter = 'all'
+const currentFilters = new Set<string>()
 let searchQuery = ''
 let activeBannerId = 0
 let activeTab: 'goods' | 'probability' = 'goods'
@@ -61,8 +61,14 @@ export const getLang = () => lang
 export const setLang = (value: Lang) => { lang = value }
 export const getTheme = () => theme
 export const setTheme = (value: Theme) => { theme = value }
-export const getFilter = () => currentFilter
-export const setFilter = (value: string) => { currentFilter = value }
+export const getFilters = () => currentFilters
+/** 切换筛选项 全部清空其余 空集合代表全部 返回是否回到全部 */
+export function toggleFilter(key: string): boolean {
+  if (key === 'all') currentFilters.clear()
+  else if (currentFilters.has(key)) currentFilters.delete(key)
+  else currentFilters.add(key)
+  return currentFilters.size === 0
+}
 export const getSearch = () => searchQuery
 export const setSearch = (value: string) => { searchQuery = value }
 export const getActiveBanner = () => activeBannerId

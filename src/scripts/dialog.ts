@@ -1,12 +1,12 @@
 import { goodsCardHtml, rankStarsHtml } from '../lib/card'
-import { elementInfo } from '../lib/elements'
 import { localized, t } from '../lib/i18n'
 import { stelladbUrl } from '../lib/stelladb'
 import { formatPeriod } from '../lib/date'
+import { uiAssetUrl } from '../lib/assets'
 import type { BannerEntry, GoodsEntry, GoodsGroup } from '../lib/types'
 import {
   dialog, dialogBody, dialogFooter, escapeHtml, findBanner,
-  getActiveBanner, getActiveTab, getLang, GOODS_GROUPS, groupI18n,
+  getActiveBanner, getActiveTab, getLang, GOODS_GROUPS,
   setActiveBanner, setActiveTab
 } from './state'
 import { bindImageFallbacks } from './images'
@@ -94,56 +94,62 @@ function sumOf(banner: BannerEntry, group: GoodsGroup): number {
     .reduce((sum, goods) => sum + (goods.prob || 0), 0)
 }
 
-/** 渲染概率详情页表格 */
+/** 卡池起止时间 精确到秒 与游戏内概率详情一致 */
+function formatProbTime(banner: BannerEntry): string {
+  if (!banner.startTime || !banner.endTime) return ''
+  const formatter = new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hour12: false, timeZone: 'Asia/Shanghai'
+  })
+  const stamp = (value: string) => formatter.format(new Date(value)).replaceAll('/', '-')
+  return `${stamp(banner.startTime)}~${stamp(banner.endTime)}`
+}
+
+/** 渲染游戏内样式的概率详情表格 不分页 */
 function renderProbabilityTable(banner: BannerEntry): string {
   const lang = getLang()
-  const notes = banner.notes?.[lang]
-  const body = GOODS_GROUPS.map((group) => {
-    const items = banner.goods.filter((goods) => goods.group === group)
-    if (items.length === 0) return ''
-    const label = notes?.groups?.[group] || t(lang, groupI18n[group])
-    const total = items.reduce((sum, goods) => sum + (goods.prob || 0), 0)
-    const head = `
-      <tr class="prob-group">
-        <th colspan="3" scope="rowgroup">${escapeHtml(label)}</th>
-        <th class="prob-value">${formatRate(total)}</th>
+  /** UP 优先 随后按品级与掉率排序 与游戏内清单一致 */
+  const items = [...banner.goods].sort((a, b) =>
+    Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+    || b.rarity - a.rarity
+    || (b.prob || 0) - (a.prob || 0)
+  )
+  const rows = items.map((goods) => {
+    const icon = uiAssetUrl(goods.kind === 'disc' ? 'scenery.png' : 'traveler.png')
+    const kind = t(lang, goods.kind === 'disc' ? 'dialog.type.disc' : 'dialog.type.trekker')
+    const name = localized(goods.i18n?.name, lang) || goods.name
+    return `
+      <tr class="prob-row${goods.featured ? ' is-up' : ''}">
+        <td class="prob-kind"><span class="prob-type"><span class="prob-type-icon" style="-webkit-mask-image:url('${icon}');mask-image:url('${icon}')"></span>${escapeHtml(kind)}</span></td>
+        <td class="prob-rank rarity-${goods.rarity}">${rankStarsHtml(goods.rarity)}${goods.featured ? '<b class="prob-up-tag">UP!</b>' : ''}</td>
+        <td class="prob-name">${escapeHtml(name)}</td>
+        <td class="prob-value">${formatRate(goods.prob)}</td>
       </tr>`
-    const rows = items.map((goods) => {
-      const element = elementInfo(goods.element)
-      const name = localized(goods.i18n?.name, lang) || goods.name
-      const kind = t(lang, goods.kind === 'disc' ? 'dialog.type.disc' : 'dialog.type.trekker')
-      const stars = '★'.repeat(goods.rarity)
-      return `
-        <tr class="prob-row${goods.featured ? ' is-up' : ''}">
-          <td class="prob-kind"><span class="kind-dot element-${element.tone}" aria-hidden="true"></span>${kind}</td>
-          <td class="prob-rank rarity-${goods.rarity}">${stars}</td>
-          <td class="prob-name">${escapeHtml(name)}${goods.featured ? '<span class="up-chip">UP</span>' : ''}</td>
-          <td class="prob-value">${formatRate(goods.prob)}</td>
-        </tr>`
-    }).join('')
-    return head + rows
   }).join('')
 
   const sum = banner.goods.reduce((acc, goods) => acc + (goods.prob || 0), 0)
   return `
-    <div class="prob-summary">
-      <div class="prob-summary-item"><span class="prob-summary-label">★5</span><b>${formatRate(sumOf(banner, 'ssr'))}</b></div>
-      <div class="prob-summary-item"><span class="prob-summary-label">★4</span><b>${formatRate(sumOf(banner, 'sr'))}</b></div>
-      <div class="prob-summary-item"><span class="prob-summary-label">★3</span><b>${formatRate(sumOf(banner, 'r'))}</b></div>
-      <div class="prob-summary-item prob-summary-total"><span class="prob-summary-label">${escapeHtml(t(lang, 'dialog.rate.total'))}</span><b>${formatRate(sum)}</b></div>
-    </div>
-    <div class="prob-table-wrap">
-      <table class="prob-table">
-        <thead>
-          <tr>
-            <th class="prob-kind" data-i18n="dialog.type">${t(lang, 'dialog.type')}</th>
-            <th class="prob-rank" data-i18n="dialog.rarity">${t(lang, 'dialog.rarity')}</th>
-            <th class="prob-name" data-i18n="dialog.name">${t(lang, 'dialog.name')}</th>
-            <th class="prob-value" data-i18n="dialog.rate">${t(lang, 'dialog.rate')}</th>
-          </tr>
-        </thead>
-        <tbody>${body}</tbody>
-      </table>
+    <div class="game-prob">
+      <div class="prob-summary">
+        <div class="prob-summary-item"><span class="prob-summary-label">★5</span><b>${formatRate(sumOf(banner, 'ssr'))}</b></div>
+        <div class="prob-summary-item"><span class="prob-summary-label">★4</span><b>${formatRate(sumOf(banner, 'sr'))}</b></div>
+        <div class="prob-summary-item"><span class="prob-summary-label">★3</span><b>${formatRate(sumOf(banner, 'r'))}</b></div>
+        <div class="prob-summary-item prob-summary-total"><span class="prob-summary-label">${escapeHtml(t(lang, 'dialog.rate.total'))}</span><b>${formatRate(sum)}</b></div>
+      </div>
+      <div class="prob-table-wrap">
+        <table class="prob-table">
+          <thead>
+            <tr>
+              <th class="prob-kind" data-i18n="dialog.type">${t(lang, 'dialog.type')}</th>
+              <th class="prob-rank" data-i18n="dialog.rarity">${t(lang, 'dialog.rarity')}</th>
+              <th class="prob-name" data-i18n="dialog.name">${t(lang, 'dialog.name')}</th>
+              <th class="prob-value" data-i18n="dialog.rate">${t(lang, 'dialog.rate')}</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
     </div>
   `
 }
@@ -154,13 +160,15 @@ export function renderDialog(banner: BannerEntry | null): void {
   const tab = getActiveTab()
   if (!banner || !dialogBody || !dialogFooter) return
   const name = localized(banner.i18n?.name, lang) || banner.name
-  dialogBody.innerHTML = tab === 'goods'
-    ? `<div class="detail-list">${renderGoodsGrid(banner)}</div>`
-    : renderProbabilityTable(banner)
-  const period = formatPeriod(banner, lang)
+  const probability = tab === 'probability'
+  dialog?.classList.toggle('is-probability', probability)
+  dialogBody.innerHTML = probability
+    ? renderProbabilityTable(banner)
+    : `<div class="detail-list">${renderGoodsGrid(banner)}</div>`
+  const period = probability ? formatProbTime(banner) || formatPeriod(banner, lang) : formatPeriod(banner, lang)
   dialogFooter.innerHTML = `
     <span class="footer-name">${escapeHtml(name)}</span>
-    <span class="footer-period"><b data-i18n="dialog.time">${t(lang, 'dialog.time')}</b> ${escapeHtml(period)}</span>
+    <span class="footer-period"><b data-i18n="dialog.time">${t(lang, 'dialog.time')}</b>${probability ? '：' : ' '}${escapeHtml(period)}</span>
   `
   bindImageFallbacks(dialogBody)
   for (const item of document.querySelectorAll<HTMLElement>('[data-dialog-tab]')) {

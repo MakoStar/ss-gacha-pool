@@ -14,13 +14,14 @@ interface Props {
 const { filters, lang = 'CN' } = Astro.props
 ---
 
-<div class="filters" role="group" aria-label="Filter banners">
+<div class="filters" role="group" aria-label="筛选卡池 可多选">
   {filters.map((filter) => (
     <button
       type="button"
       class={`filter-button${filter.key === 'all' ? ' is-active' : ''}`}
       data-filter={filter.key}
       data-i18n={filter.i18n}
+      aria-pressed={filter.key === 'all' ? 'true' : 'false'}
     >
       {t(lang, filter.i18n)}
     </button>

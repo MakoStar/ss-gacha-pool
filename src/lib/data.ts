@@ -8,7 +8,8 @@ export const lang = 'CN' as const
 
 export const bannerMap = new Map(gacha.banners.map((banner) => [banner.id, banner]))
 
-export const groupOrder: BannerStatus[] = ['upcoming', 'ongoing', 'permanent', 'ended']
+/** 归档分组 进行中卡池只在首屏「当期卡池」展示 避免与归档「开放中」重复 */
+export const groupOrder: BannerStatus[] = ['upcoming', 'permanent', 'ended']
 
 export const filterItems = [
   { key: 'all', i18n: 'filter.all' },
@@ -62,6 +63,21 @@ export function archiveGroups() {
 export function upGoods(banner: BannerEntry, limit = 3) {
   const featured = banner.goods.filter((goods) => goods.featured)
   return (featured.length > 0 ? featured : banner.goods).slice(0, limit)
+}
+
+/** UP 类型徽章 限定 限时 常驻 特殊 */
+export interface UpTypeBadge {
+  key: 'limited' | 'standard' | 'permanent' | 'special'
+  text: string
+}
+
+/** 根据卡池徽章返回 UP 类型 */
+export function upTypeBadge(banner: BannerEntry): UpTypeBadge {
+  const list = banner.badges ?? []
+  if (list.includes('limited')) return { key: 'limited', text: '限定' }
+  if (list.includes('permanent')) return { key: 'permanent', text: '常驻' }
+  if (list.includes('special')) return { key: 'special', text: '特殊' }
+  return { key: 'standard', text: '限时' }
 }
 
 /** 卡池持续天数 */
@@ -147,14 +163,39 @@ export interface SuitePair {
   upcoming: boolean
   sinceDate: string
   sinceLast: number
+  /** 是否属于常驻池 5★ 阵容 */
+  permanent: boolean
+  /** 加入常驻池的日期 初始常驻为 null */
+  permanentDate: string | null
 }
 
-/** 复刻套 5 星旅人与同期 5 星秘纹绑定为一套 角色配专武 */
+/** 复刻套 5 星旅人与同期 5 星秘纹绑定为一套 角色配专武 并覆盖全部常驻 5★ */
 export function buildSuites(): { suites: SuitePair[], total: number, recurring: number, avgGap: number, minSince: number } {
   const windows = windowIndex()
+  const goodsIndex = new Map<number, GoodsEntry>()
+  for (const banner of gacha.banners) {
+    for (const goods of banner.goods) {
+      if (!goodsIndex.has(goods.id)) goodsIndex.set(goods.id, goods)
+    }
+  }
+  const permanentBanner = gacha.banners.find((banner) => banner.gachaType === 2) ?? null
+  const permanentPartnerBanner = gacha.banners.find((banner) => banner.gachaType === 4) ?? null
+  const permanentTrekkers = permanentBanner?.poolSnapshot?.fiveStar ?? []
+  const permanentDiscs = permanentPartnerBanner?.poolSnapshot?.fiveStar ?? []
+  const permanentTrekkerIds = new Set(permanentTrekkers)
+  const permanentDiscOf = (trekkerId: number): GoodsEntry | undefined => {
+    const index = permanentTrekkers.indexOf(trekkerId)
+    if (index < 0) return undefined
+    return goodsIndex.get(permanentDiscs[index])
+  }
+  const arrivals = gacha.standardArrivals ?? {}
+  /** 入常驻日期 同期配对的 5★ 秘纹与主 UP 旅人共享日期 */
+  const arrivalDateOf = (trekkerId: number): string | null => arrivals[trekkerId]?.date ?? null
+
   const byTrekker = new Map<number, { goods: GoodsEntry, banners: BannerEntry[] }>()
   for (const banner of gacha.banners) {
-    if (banner.category === 'permanent' || !banner.startTime) continue
+    /** 命定奇遇等常驻 UP 池有起止时间 同样计入登场史 仅排除无时间的常驻基准池 */
+    if (!banner.startTime) continue
     for (const goods of banner.goods.filter((entry) => entry.featured && entry.rarity === 5 && entry.kind === 'trekker')) {
       const entry = byTrekker.get(goods.id) ?? { goods, banners: [] }
       if (!entry.banners.some((item) => item.id === banner.id)) entry.banners.push(banner)
@@ -186,20 +227,25 @@ export function buildSuites(): { suites: SuitePair[], total: number, recurring: 
       banner,
       ...partnerOf(banner, goods)
     }))
+    const permanent = permanentTrekkerIds.has(goods.id) || arrivalDateOf(goods.id) !== null
+    const fallbackDisc = permanentDiscOf(goods.id)
     return {
       trekker: goods,
-      disc: { ...goods, id: -goods.id, name: '', kind: 'disc' } as GoodsEntry,
+      disc: fallbackDisc ?? ({ ...goods, id: -goods.id, name: '', kind: 'disc' } as GoodsEntry),
       appearances,
       ongoing: false,
       upcoming: false,
       sinceDate: '',
-      sinceLast: 0
+      sinceLast: 0,
+      permanent,
+      permanentDate: permanent ? arrivalDateOf(goods.id) : null
     }
   })
   for (const suite of suites) {
     const first = suite.appearances[0]
-    if (first.partnerDisc) suite.disc = first.partnerDisc
+    if (first?.partnerDisc) suite.disc = first.partnerDisc
     const last = suite.appearances[suite.appearances.length - 1]
+    if (!last) continue
     const status = getBannerStatus(last.banner, new Date())
     suite.ongoing = status === 'ongoing'
     suite.upcoming = status === 'upcoming'
@@ -233,7 +279,7 @@ export function buildFourStars(): { trekkers: StarRecord[], discs: StarRecord[] 
   const collect = (kind: 'trekker' | 'disc') => {
     const byGoods = new Map<number, { goods: GoodsEntry, banners: BannerEntry[] }>()
     for (const banner of gacha.banners) {
-      if (banner.category === 'permanent' || !banner.startTime) continue
+      if (!banner.startTime) continue
       for (const goods of banner.goods.filter((entry) => entry.featured && entry.rarity === 4 && entry.kind === kind)) {
         const entry = byGoods.get(goods.id) ?? { goods, banners: [] }
         if (!entry.banners.some((item) => item.id === banner.id)) entry.banners.push(banner)

@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro'
 import HistoryRow from '../components/dialog/HistoryRow.astro'
 import HistoryDialog from '../components/dialog/HistoryDialog.astro'
-import { buildSuites, buildFourStars } from '../lib/data'
+import { buildSuites, buildFourStars, upTypeBadge } from '../lib/data'
 import type { GoodsEntry } from '../lib/types'
 import { localized } from '../lib/i18n'
 
@@ -37,6 +37,8 @@ interface HistoryNode {
   partnerBannerId: number | null
   mainBanner: string
   partnerBanner: string | null
+  bannerFile: string | null
+  partnerBannerFile: string | null
   mates: Brief[]
 }
 
@@ -46,13 +48,14 @@ interface HistoryEntry {
   count: number
   avgGap: number | null
   nodes: HistoryNode[]
+  permanentDate?: string | null
 }
 
 const entries: HistoryEntry[] = []
 const suiteEntries: Array<{ travelerIndex: number, weaponIndex: number }> = []
 
 for (const suite of suites) {
-  const nodes = suite.appearances.map((node, index) => {
+  const nodes: HistoryNode[] = suite.appearances.map((node, index) => {
     const prev = index > 0 ? suite.appearances[index - 1].date : null
     const poolBanners = [node.banner, node.partner]
     const mates = [...new Set(poolBanners
@@ -76,12 +79,13 @@ for (const suite of suites) {
     ? Math.round((Date.parse(nodes[nodes.length - 1].start) - Date.parse(nodes[0].start)) / (nodes.length - 1) / 86400000)
     : null
   const base = entries.length
-  entries.push({ main: brief(suite.trekker), partner: brief(suite.disc), count: nodes.length, avgGap: avg, nodes })
+  entries.push({ main: brief(suite.trekker), partner: brief(suite.disc), count: nodes.length, avgGap: avg, nodes, permanentDate: suite.permanentDate })
   entries.push({
     main: brief(suite.disc),
     partner: brief(suite.trekker),
     count: nodes.length,
     avgGap: avg,
+    permanentDate: suite.permanentDate,
     nodes: nodes.map((node) => ({
       start: node.start,
       end: node.end,
@@ -136,6 +140,9 @@ interface RowData {
   last: string
   ongoing: boolean
   upcoming?: boolean
+  upType?: { key: string, text: string }
+  permanentDate: string | null
+  isPermanent: boolean
   sinceDate: string
   sinceLast: number
   bannerFile: string | null
@@ -143,6 +150,7 @@ interface RowData {
 
 interface RowGroup {
   title: string
+  key?: string
   rows: RowData[]
 }
 
@@ -152,19 +160,29 @@ interface PanelData {
   groups: RowGroup[]
 }
 
-const suiteRows = suites.map((suite, index) => ({
-  entryIndex: suiteEntries[index].travelerIndex,
-  main: suite.trekker,
-  partner: suite.disc,
-  count: suite.appearances.length,
-  first: suite.appearances[0].date,
-  last: suite.appearances[suite.appearances.length - 1].date,
-  ongoing: suite.ongoing,
-  upcoming: suite.upcoming,
-  sinceDate: suite.sinceDate,
-  sinceLast: suite.sinceLast,
-  bannerFile: suite.appearances[suite.appearances.length - 1].banner.assets.display
-}))
+const suiteUpType = (suite: ReturnType<typeof buildSuites>['suites'][number]) => {
+  if (suite.permanent) return { key: 'permanent', text: '常驻' }
+  return upTypeBadge(suite.appearances[suite.appearances.length - 1].banner)
+}
+const suiteRows: RowData[] = suites.map((suite, index) => {
+  const last = suite.appearances[suite.appearances.length - 1]
+  return {
+    entryIndex: suiteEntries[index].travelerIndex,
+    main: suite.trekker,
+    partner: suite.disc,
+    count: suite.appearances.length,
+    first: suite.appearances[0].date,
+    last: last.date,
+    ongoing: suite.ongoing,
+    upcoming: suite.upcoming,
+    upType: suiteUpType(suite),
+    permanentDate: suite.permanentDate,
+    isPermanent: suite.permanent,
+    sinceDate: suite.sinceDate,
+    sinceLast: suite.sinceLast,
+    bannerFile: last.banner.assets.display
+  }
+})
 
 const isLive = (end: string | null) => end ? Date.parse(end) >= Date.now() : false
 
@@ -181,6 +199,10 @@ const fourRows = (kind: 'traveler' | 'weapon'): RowData[] => {
       first: record.first,
       last: record.last,
       ongoing: isLive(lastBanner.endTime),
+      /** 4★ 为陪跑位 不标注卡池的限定/限时 UP 类型 */
+      upType: undefined,
+      permanentDate: null,
+      isPermanent: false,
       sinceDate: record.sinceDate,
       sinceLast: record.sinceLast,
       bannerFile: lastBanner.assets.display
@@ -197,27 +219,77 @@ const splitGroups = (rows: RowData[]): RowGroup[] => {
   return groups
 }
 
+const suiteGroups = (): RowGroup[] => {
+  const permanent = suiteRows.filter((row) => row.isPermanent)
+  const groups = splitGroups(suiteRows.filter((row) => !row.isPermanent))
+  if (permanent.length > 0) groups.push({ title: '常驻历史', key: 'permanent', rows: permanent })
+  return groups
+}
+
 const panels: PanelData[] = [
-  { key: 'suite', label: '5★ 套装', groups: splitGroups(suiteRows) },
+  { key: 'suite', label: '5★ 套装', groups: suiteGroups() },
   { key: '4star-traveler', label: '4★ 旅人', groups: splitGroups(fourRows('traveler')) },
   { key: '4star-weapon', label: '4★ 秘纹', groups: splitGroups(fourRows('weapon')) }
 ]
 
-const oldest = [...suites].sort((a, b) => b.sinceLast - a.sinceLast)[0]
+const suiteName = (suite: ReturnType<typeof buildSuites>['suites'][number]) =>
+  `${localized(suite.trekker.i18n?.name, 'CN') || suite.trekker.name} × ${localized(suite.disc.i18n?.name, 'CN') || suite.disc.name}`
+const permanentSuites = suites.filter((suite) => suite.permanent)
+const nonPermanentSuites = suites.filter((suite) => !suite.permanent)
+const permanentCount = permanentSuites.length
+const oldest = [...nonPermanentSuites].sort((a, b) => b.sinceLast - a.sinceLast)[0]
+const oldestPermanent = [...permanentSuites].sort((a, b) => b.sinceLast - a.sinceLast)[0]
 const oldestDate = oldest?.sinceDate
-const oldestName = oldest
-  ? `${localized(oldest.trekker.i18n?.name, 'CN') || oldest.trekker.name} × ${localized(oldest.disc.i18n?.name, 'CN') || oldest.disc.name}`
-  : ''
+const oldestName = oldest ? suiteName(oldest) : ''
+const oldestPermanentDate = oldestPermanent?.sinceDate
+const oldestPermanentName = oldestPermanent ? suiteName(oldestPermanent) : ''
 ---
 
 <BaseLayout title="复刻表" active="roster" description="Stella Sora 全部 UP 旅人与秘纹的复刻统计与登场时间线">
   <section class="page-head">
     <h1>复刻表</h1>
     <p>
-      {suites.length} 套 5★ 角色与专武 · 已复刻 {recurring} 套 · 平均间隔 {avgGap} 天 ·
-      最久未复刻：{oldestName}（<span data-since-days={oldestDate}>{oldest?.sinceLast} 天</span>）
+      {suites.length} 套 5★ 角色与专武 · 已复刻 {recurring} 套 · 常驻 {permanentCount} 套 · 平均间隔 {avgGap} 天
+    </p>
+    <p>
+      最久未复刻（排除常驻）：{oldestName}（<span data-since-days={oldestDate}>{oldest?.sinceLast} 天</span>）
+      {oldestPermanentName && <> · 常驻最久未 UP：{oldestPermanentName}（<span data-since-days={oldestPermanentDate}>{oldestPermanent?.sinceLast} 天</span>）</>}
     </p>
   </section>
+
+  <div class="roster-toolbar">
+    <label class="search-box roster-search">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input
+        type="search"
+        autocomplete="off"
+        placeholder="搜索旅人 / 秘纹 / 卡池"
+        aria-label="搜索复刻表"
+        data-roster-search
+      />
+      <button type="button" class="search-clear" data-roster-search-clear hidden aria-label="清除搜索">×</button>
+    </label>
+    <div class="filters roster-filters" role="group" aria-label="筛选复刻记录 可多选">
+      {[
+        { key: 'all', label: '全部' },
+        { key: 'limited', label: '限定' },
+        { key: 'standard', label: '限时' },
+        { key: 'permanent', label: '常驻' },
+        { key: 'exclude-permanent', label: '排除常驻' },
+        { key: 'rerun', label: '已复刻' },
+        { key: 'first', label: '未复刻' }
+      ].map((item) => (
+        <button
+          type="button"
+          class={`filter-button${item.key === 'exclude-permanent' ? ' is-active' : ''}`}
+          data-roster-filter={item.key}
+          aria-pressed={item.key === 'exclude-permanent' ? 'true' : 'false'}
+        >{item.label}</button>
+      ))}
+    </div>
+  </div>
+
+  <p class="search-empty roster-empty" data-roster-empty hidden>没有符合条件的记录</p>
 
   <div class="roster-tabs" role="tablist">
     {panels.map((panel, index) => (
@@ -236,7 +308,7 @@ const oldestName = oldest
   {panels.map((panel, index) => (
     <section class={`roster-panel${index === 0 ? ' is-active' : ''}`} data-roster-panel={panel.key}>
       {panel.groups.map((group) => (
-        <div class="row-group">
+        <div class="row-group" data-roster-group={group.key}>
           <h3 class="row-group-title">
             {group.title}
             <span class="row-group-count">{group.rows.length}</span>
@@ -251,9 +323,12 @@ const oldestName = oldest
               last={row.last}
               ongoing={row.ongoing}
               upcoming={row.upcoming}
+              upType={row.upType}
+              permanentDate={row.permanentDate}
               sinceDate={row.sinceDate}
               sinceLast={row.sinceLast}
               bannerFile={row.bannerFile}
+              searchText={entries[row.entryIndex]?.nodes.map((node) => `${node.mainBanner} ${node.partnerBanner ?? ''}`).join(' ')}
             />
           ))}
         </div>

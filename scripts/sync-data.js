@@ -119,8 +119,8 @@ function classifyGacha(gacha) {
   if (category === 'limited') badges.push('limited')
   else if (category === 'special') badges.push('special')
   else if (category === 'permanent') badges.push('permanent')
+  else badges.push('standard')
   if (isRerun) badges.push('rerun')
-  if (badges.length === 0) badges.push('standard')
 
   return {
     category,
@@ -260,10 +260,13 @@ function buildPkgProbabilities(gacha, local) {
   const bUp = Number(storage.BTypeUpProb ?? 0)
   const bGuarantee = Number(storage.BTypeGuaranteeProb ?? 0)
   const cProb = 10000 - total - bProb
+  const aUpShare = (total * aUp) / 10000
+  const hasHistory = Number(gacha.AHistoryUpTypePKg ?? 0) > 0
+  const aHistoryShare = hasHistory ? ((total - aUpShare) * aHistoryUp) / 10000 : 0
   return {
-    ATypeUpPkg: (total * aUp) / 10000,
-    AHistoryUpTypePKg: (total * aUp * aHistoryUp) / 100000000,
-    ATypePkg: total * (1 - aUp / 10000),
+    ATypeUpPkg: aUpShare,
+    AHistoryUpTypePKg: aHistoryShare,
+    ATypePkg: total - aUpShare - aHistoryShare,
     BTypeUpPkg: (bProb * bUp) / 10000,
     BGuaranteePkg: (bProb * bGuarantee) / 10000,
     BTypePkg: bProb * (1 - (bUp + bGuarantee) / 10000),
@@ -302,8 +305,9 @@ function buildLocalGoods(gacha, local, catalogs) {
   const buckets = { ssrChar: [], srChar: [], ssrDisc: [], srDisc: [], rDisc: [] }
   const upEntries = []
   const poolEntries = []
+  const pkgOrder = new Map()
 
-  for (const definition of definitions) {
+  for (const [index, definition] of definitions.entries()) {
     const rows = local.packages.get(Number(gacha[definition.field] ?? 0)) ?? []
     if (rows.length === 0) continue
     const totalWeight = rows.reduce((sum, row) => sum + (row.weight || 1), 0)
@@ -311,12 +315,14 @@ function buildLocalGoods(gacha, local, catalogs) {
     for (const row of rows) {
       const prob = ((row.weight || 1) / totalWeight) * share / 10000 * 100
       const entry = { ...makeGoodsEntry(row.id, local, catalogs), featured: definition.featured, historyUp: definition.historyUp === true, prob }
+      if (!pkgOrder.has(entry.id)) pkgOrder.set(entry.id, index)
       if (definition.featured) upEntries.push(entry)
       else poolEntries.push(entry)
     }
   }
 
-  upEntries.sort(compareGameGoods)
+  /** UP 按卡包顺序 主 UP 在前 历史 UP 在后 与游戏内清单一致 */
+  upEntries.sort((a, b) => (pkgOrder.get(a.id) ?? 99) - (pkgOrder.get(b.id) ?? 99) || a.id - b.id)
   poolEntries.sort(compareGameGoods)
   for (const entry of upEntries) buckets[bucketOf(entry)].push(entry)
   for (const entry of poolEntries) buckets[bucketOf(entry)].push(entry)
@@ -358,7 +364,7 @@ function buildNotes(loaders, typeRecord, nameI18n, gacha, local) {
   const historyUpId = (local.packages.get(Number(gacha.AHistoryUpTypePKg ?? 0)) ?? [])[0]?.id
   const subUpIds = (local.packages.get(Number(gacha.BTypeUpPkg ?? 0)) ?? []).map((row) => row.id)
   const storage = local.storage[String(gacha.StorageId)] ?? {}
-  const historyRate = Number(storage.ATypeUpShowProb ?? 0) * Number(storage.AHistoryUpTypeProb ?? 0) / 10000
+  const historyRate = (100 - Number(storage.ATypeUpShowProb ?? 0)) * Number(storage.AHistoryUpTypeProb ?? 0) / 10000
   const notes = {}
   for (const lang of LANGUAGES) {
     const table = loaders[lang]?.gachaType ?? {}
@@ -683,6 +689,8 @@ function applyStandardTimeline(banners, arrivals) {
   for (const banner of banners) {
     if (!banner.endTime) continue
     const end = banner.endTime.slice(0, 10)
+    const before = { ssr: 0, sr: 0, r: 0 }
+    for (const item of banner.goods) before[item.group] = (before[item.group] ?? 0) + (item.prob || 0)
     banner.goods = banner.goods.filter((item) => {
       if (item.featured) return true
       const arrival = additions.get(item.id)
@@ -691,6 +699,13 @@ function applyStandardTimeline(banners, arrivals) {
       if (end === arrival.date && banner.id === arrival.bannerId) return true
       return false
     })
+    for (const group of ['ssr', 'sr', 'r']) {
+      const survivors = banner.goods.filter((item) => item.group === group)
+      const total = survivors.reduce((sum, item) => sum + (item.prob || 0), 0)
+      if (survivors.length === 0 || total <= 0) continue
+      const factor = before[group] / total
+      for (const item of survivors) item.prob *= factor
+    }
   }
 }
 

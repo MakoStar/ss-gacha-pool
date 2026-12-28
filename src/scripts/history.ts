@@ -33,6 +33,7 @@ interface HistoryPayload {
   count: number
   avgGap: number | null
   nodes: HistoryNode[]
+  permanentDate?: string | null
 }
 
 let payload: HistoryPayload[] | null = null
@@ -69,6 +70,20 @@ function durationLabel(node: HistoryNode): string {
   if (!node.end) return ''
   const days = Math.max(1, Math.round((Date.parse(node.end) - Date.parse(node.start)) / 86400000))
   return `<em>总计 ${days} 天</em>`
+}
+
+/** 距上次 UP 的天 时 分 从最近一期结束时间起算 */
+function sinceLastUpLabel(entry: HistoryPayload): string {
+  const latest = [...entry.nodes].sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0]
+  if (!latest) return ''
+  const end = latest.end ? Date.parse(latest.end) : Date.parse(latest.start)
+  if (!Number.isFinite(end)) return ''
+  const diff = Date.now() - end
+  if (diff <= 0) return ''
+  const days = Math.floor(diff / 86400000)
+  const hours = Math.floor((diff % 86400000) / 3600000)
+  const minutes = Math.floor((diff % 3600000) / 60000)
+  return `距上次 UP ${days} 天 ${hours} 小时 ${minutes} 分`
 }
 
 /** 渲染时间树节点 */
@@ -109,12 +124,14 @@ export function openHistoryDialog(index: number): void {
     ? `${entry.main.rarity}★ ${entry.main.kind === 'disc' ? '秘纹' : '旅人'} × ${entry.partner.rarity}★ ${entry.partner.kind === 'disc' ? '秘纹' : '旅人'}`
     : `${entry.main.rarity}★ ${entry.main.kind === 'disc' ? '秘纹' : '旅人'}`
   const stat = entry.avgGap !== null ? `平均间隔 ${entry.avgGap} 天` : `仅登场 ${entry.count} 期`
+  const since = sinceLastUpLabel(entry)
+  const arrival = entry.permanentDate ? `<small class="ht-arrival">${formatDay(entry.permanentDate)} 入常驻</small>` : ''
   const nodes = [...entry.nodes].sort((a, b) => Date.parse(b.start) - Date.parse(a.start))
   const tree = nodes.map((node, nodeIndex) => renderNode(node, nodeIndex, nodes.length)).join('')
   historyBody.innerHTML = `
     <div class="ht-head">
       <span class="ht-avatars">${historyAvatar(entry.main)}${entry.partner ? historyAvatar(entry.partner) : ''}</span>
-      <span class="ht-title"><strong>${pairName}</strong><small>${kindPair} · 登场 ${entry.count} 期</small></span>
+      <span class="ht-title"><strong>${pairName}</strong><small>${kindPair} · 登场 ${entry.count} 期</small>${arrival}${since ? `<small class="ht-since">${since}</small>` : ''}</span>
       <span class="ht-stat">${stat}</span>
     </div>
     <ol class="ht-tree">${tree}</ol>`

@@ -1,7 +1,7 @@
 import type { Lang } from '../lib/i18n'
 import { LANGUAGES, languageMeta, saveLanguage, t } from '../lib/i18n'
 import {
-  dialog, getFilter, getLang, historyDialog, loadGacha, nameOf, searchInput, setActiveTab, setLang, setSearch
+  dialog, getLang, historyDialog, loadGacha, nameOf, searchInput, setActiveTab, setLang, setSearch, toggleFilter
 } from './state'
 import { applyTheme, switchTheme } from './theme'
 import { applyRegionImages, bindImageFallbacks } from './images'
@@ -9,6 +9,7 @@ import { applyFilters, regroupCards, updateLiveState, updateSinceCounters } from
 import { refreshDialog } from './dialog'
 import { closeHistoryDialog, openHistoryDialog } from './history'
 import { closeRateDialog, openRateDialog } from './dialog'
+import { applyRosterFilters, bindRosterControls, setRosterFilter } from './roster'
 import { markDataReady, startLoading, waitForResources } from './loading'
 
 startLoading()
@@ -64,6 +65,7 @@ function bindRosterTabs(): void {
       document.querySelectorAll<HTMLElement>('[data-roster-panel]').forEach((panel) => {
         panel.classList.toggle('is-active', panel.dataset.rosterPanel === key)
       })
+      applyRosterFilters()
     })
   })
 }
@@ -175,8 +177,17 @@ function handleDocumentClick(event: MouseEvent): void {
     closeRateDialog()
     return
   }
+  const rosterFilter = target.closest<HTMLElement>('[data-roster-filter]')
+  if (rosterFilter) {
+    setRosterFilter(rosterFilter.dataset.rosterFilter ?? 'all')
+    applyRosterFilters()
+    return
+  }
   const filter = target.closest<HTMLElement>('[data-filter]')
-  if (filter) applyFilters(filter.dataset.filter ?? getFilter())
+  if (filter) {
+    toggleFilter(filter.dataset.filter ?? 'all')
+    applyFilters()
+  }
 }
 
 /** 初始化页面行为 */
@@ -199,6 +210,8 @@ async function init(): Promise<void> {
   bindBackToTop()
   bindDateJump()
   bindRosterTabs()
+  bindRosterControls()
+  applyRosterFilters()
   document.addEventListener('click', handleDocumentClick)
   dialog?.addEventListener('click', (event) => {
     if (event.target === dialog) closeRateDialog()

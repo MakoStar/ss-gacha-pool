@@ -14,13 +14,17 @@ interface Props {
   last: string
   ongoing: boolean
   upcoming?: boolean
+  upType?: { key: string, text: string }
+  /** 加入常驻池的日期 初始常驻为 null */
+  permanentDate?: string | null
   /** 最近一次卡池的结束时间 用于计算等待时长 */
   sinceDate: string
   sinceLast: number
   bannerFile: string | null
+  searchText?: string
 }
 
-const { entryIndex, main, partner, count, first, last, ongoing, upcoming, sinceDate, sinceLast, bannerFile } = Astro.props
+const { entryIndex, main, partner, count, first, last, ongoing, upcoming, upType, permanentDate, sinceDate, sinceLast, bannerFile, searchText } = Astro.props
 const mainName = localized(main.i18n?.name, 'CN') || main.name
 const partnerName = partner ? localized(partner.i18n?.name, 'CN') || partner.name : ''
 const mainCard = goodsCardHtml(main, { lang: 'CN' })
@@ -32,9 +36,10 @@ const statusText = upcoming
   ? '本轮 UP 即将开放'
   : ongoing
     ? '本轮 UP 进行中'
-    : count > 1
-      ? `距上次复刻 ${sinceLast} 天`
-      : `尚未复刻 · 距首次登场 ${sinceLast} 天`
+    : `距上次 UP ${sinceLast} 天`
+const arrivalText = permanentDate ? `${formatDate(permanentDate)} 入常驻` : ''
+const search = [mainName, partnerName, upType?.text ?? '', arrivalText, searchText ?? '']
+  .filter(Boolean).join(' ').toLowerCase()
 ---
 
 <button
@@ -42,6 +47,10 @@ const statusText = upcoming
   type="button"
   data-action="history"
   data-entry-index={entryIndex}
+  data-up-type={upType?.key ?? ''}
+  data-permanent={upType?.key === 'permanent' ? 'true' : 'false'}
+  data-count={count}
+  data-search={search}
   title={partner ? `${mainName} × ${partnerName}` : mainName}
 >
   <span class="hr-avatars">
@@ -56,9 +65,11 @@ const statusText = upcoming
         {partner && <i class="hr-x">×</i>}
         {partner && partnerName}
       </b>
-      <span class="hr-count">{count > 1 ? `登场 ${count} 次` : '仅登场 1 次'}</span>
+      {upType && <span class={`type-badge badge-${upType.key} badge-small`}>{upType.text}</span>}
+      {arrivalText && <span class="type-badge badge-small badge-arrival">{arrivalText}</span>}
       {ongoing && <span class="status-pill" data-status-text="ongoing">进行中</span>}
       {upcoming && <span class="status-pill" data-status-text="upcoming">即将 UP</span>}
+      <span class="hr-count">{count > 1 ? `登场 ${count} 次` : '仅登场 1 次'}</span>
     </span>
     <span class="hr-line2">
       <span>首次 UP {formatDate(first)}</span>
@@ -66,7 +77,6 @@ const statusText = upcoming
       <span
         class="hr-status"
         data-since-date={ongoing || upcoming ? undefined : sinceDate}
-        data-since-kind={count > 1 ? 'rerun' : 'first'}
       >{statusText}</span>
     </span>
     <span class="hr-bar" aria-hidden="true">

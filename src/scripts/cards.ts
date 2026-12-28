@@ -1,5 +1,5 @@
 import { bannerProgress, formatPeriod, formatRelative, getBannerStatus, statusText } from '../lib/date'
-import { findBanner, getFilter, getLang, getSearch, groupGrids, setFilter } from './state'
+import { findBanner, getFilters, getLang, getSearch, groupGrids } from './state'
 
 /** 按实时状态把卡片移入对应分组 */
 export function regroupCards(): void {
@@ -71,8 +71,7 @@ export function updateSinceCounters(): void {
     const elapsed = elapsedLabel(date)
     const days = daysSince(date)
     if (elapsed === null || days === null) continue
-    const label = node.dataset.sinceKind === 'rerun' ? '距上次复刻' : '尚未复刻 · 距首次登场'
-    node.innerHTML = `${label} ${elapsed.days} 天<span class="hr-since-rest"> ${elapsed.rest}</span>`
+    node.innerHTML = `距上次 UP ${elapsed.days} 天<span class="hr-since-rest"> ${elapsed.rest}</span>`
     const bar = node.closest('.hr-main')?.querySelector<HTMLElement>('[data-since-bar]')
     if (bar) bar.style.width = `${Math.min(100, (days / 400) * 100)}%`
   }
@@ -82,33 +81,38 @@ export function updateSinceCounters(): void {
   }
 }
 
-/** 类型筛选条件 */
-function matchesFilter(card: HTMLElement, filter: string): boolean {
-  if (filter === 'all') return true
+/** 多选筛选条件 同维度取或 跨维度取且 */
+function matchesFilter(card: HTMLElement, filters: Set<string>): boolean {
+  if (filters.size === 0) return true
   const status = card.dataset.status ?? ''
-  if (filter === 'ongoing') return status === 'ongoing'
-  if (filter === 'upcoming') return status === 'upcoming'
-  if (filter === 'ended') return status === 'ended'
-  if (filter === 'permanent') return status === 'permanent'
-  if (filter === 'trekker' || filter === 'disc') return card.dataset.kind === filter
-  return (card.dataset.badges ?? '').split(',').filter(Boolean).includes(filter)
+  const statuses = ['ongoing', 'upcoming', 'ended', 'permanent'].filter((key) => filters.has(key))
+  if (statuses.length > 0 && !statuses.includes(status)) return false
+  const kinds = ['trekker', 'disc'].filter((key) => filters.has(key))
+  if (kinds.length > 0 && !kinds.includes(card.dataset.kind ?? '')) return false
+  const badges = (card.dataset.badges ?? '').split(',').filter(Boolean)
+  const badgeFilters = ['standard', 'limited', 'rerun', 'special'].filter((key) => filters.has(key))
+  if (badgeFilters.length > 0 && !badgeFilters.some((key) => badges.includes(key))) return false
+  return true
 }
 
 /** 应用类型筛选与搜索条件 */
-export function applyFilters(filter = getFilter()): void {
-  setFilter(filter)
+export function applyFilters(): void {
+  const filters = getFilters()
   let visibleCount = 0
   if (groupGrids.size === 0) return
   const searchQuery = getSearch()
 
-  for (const card of document.querySelectorAll<HTMLElement>('.archive-grid .banner-card')) {
-    const visible = matchesFilter(card, filter)
+  for (const card of document.querySelectorAll<HTMLElement>('.archive-grid .banner-card, .current-section .banner-card')) {
+    const visible = matchesFilter(card, filters)
       && (searchQuery === '' || (card.dataset.search ?? '').includes(searchQuery))
     card.classList.toggle('is-filtered', !visible)
     if (visible) visibleCount += 1
   }
   for (const button of document.querySelectorAll<HTMLElement>('[data-filter]')) {
-    button.classList.toggle('is-active', button.dataset.filter === filter)
+    const key = button.dataset.filter ?? ''
+    const active = key === 'all' ? filters.size === 0 : filters.has(key)
+    button.classList.toggle('is-active', active)
+    button.setAttribute('aria-pressed', String(active))
   }
   for (const grid of groupGrids.values()) {
     const group = grid.closest<HTMLElement>('[data-group]')
