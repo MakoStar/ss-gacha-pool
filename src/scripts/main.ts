@@ -1,3 +1,4 @@
+import { initTouchEffect } from '@makostar/ss-cursor'
 import type { Lang } from '../lib/i18n'
 import { LANGUAGES, languageMeta, saveLanguage, t } from '../lib/i18n'
 import {
@@ -200,14 +201,7 @@ function handleDocumentClick(event: MouseEvent): void {
 
 /** 初始化主题光标 */
 function initCursor(): void {
-  const mount = () => {
-    const api = (window as unknown as {
-      StellaSoraCursor?: { initTouchEffect?: (options?: Record<string, unknown>) => unknown }
-    }).StellaSoraCursor
-    api?.initTouchEffect?.({ gameCursor: true, silent: true })
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true })
-  else mount()
+  void initTouchEffect({ gameCursor: true, silent: true })
 }
 
 /** 初始化页面行为 */
