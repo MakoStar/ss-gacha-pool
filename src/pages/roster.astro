@@ -274,10 +274,8 @@ const oldestPermanentName = oldestPermanent ? suiteName(oldestPermanent) : ''
     <p>
       {suites.length} 套 5★ 角色与专武 · 已复刻 {recurring} 套 · 常驻 {permanentCount} 套 · 平均间隔 {avgGap} 天
     </p>
-    <p>
-      最久未复刻（排除常驻）：{oldestName}（<span data-since-days={oldestDate}>{oldest?.sinceLast} 天</span>）
-      {oldestPermanentName && <> · 常驻最久未 UP：{oldestPermanentName}（<span data-since-days={oldestPermanentDate}>{oldestPermanent?.sinceLast} 天</span>）</>}
-    </p>
+    <p>最久未复刻（排除常驻）：{oldestName}（<span data-since-days={oldestDate}>{oldest?.sinceLast} 天</span>）</p>
+    {oldestPermanentName && <p>常驻最久未 UP：{oldestPermanentName}（<span data-since-days={oldestPermanentDate}>{oldestPermanent?.sinceLast} 天</span>）</p>}
   </section>
 
   <div class="roster-toolbar">
