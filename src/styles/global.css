@@ -1709,48 +1709,54 @@ html[data-theme='light'] .dialog-footer { background: rgba(28, 34, 56, 0.03); }
 }
 
 @media (max-width: 640px) {
-  .nav-inner { padding: 6px 10px; gap: 6px; }
+  .nav-inner { padding: 5px 8px; gap: 4px; }
   .brand-copy { display: none; }
-  .brand-mark { width: 28px; height: 28px; }
+  .brand-mark { width: 26px; height: 26px; }
   .hr-since-rest { display: none; }
-  .theme-toggle { padding: 5px 7px; }
+  .theme-toggle { padding: 4px 6px; }
   .theme-toggle span:last-child { display: none; }
-  .nav-links { flex: 1; justify-content: center; gap: 1px; }
+  .nav-links { flex: 1; justify-content: center; gap: 0; }
   .nav-link { padding: 4px 6px; font-size: 11.5px; }
-  .page-shell { padding: 10px 10px 28px; gap: 12px; }
-  .page-head h1 { font-size: 18px; }
-  .page-head p { font-size: 11px; }
-  .archive-section, .current-section { gap: 10px; }
-  .archive-toolbar, .roster-toolbar { gap: 8px; padding: 10px; }
-  .current-grid,
-  .archive-grid { grid-template-columns: 1fr; gap: 8px; }
+  .page-shell { padding: 8px 8px 24px; gap: 10px; }
+  .page-head { gap: 2px; }
+  .page-head h1 { font-size: 17px; }
+  .page-head p { font-size: 10.5px; line-height: 1.45; }
+  .archive-section, .current-section { gap: 8px; }
+  .archive-toolbar, .roster-toolbar { gap: 6px; padding: 8px; }
+  .search-box { max-width: none; flex-basis: 100%; }
+  .search-box input { height: 30px; font-size: 12px; }
+  .filters { gap: 5px; }
+  .filter-button { padding: 4px 9px; font-size: 11px; }
+  .roster-tabs { gap: 4px; }
+  .roster-tab { padding: 4px 9px; font-size: 11px; }
+  .roster-panel { gap: 8px; }
+  .row-group { gap: 6px; }
+  .row-group-title { margin: 2px 0 0; font-size: 12.5px; }
+  .hist-row { padding: 7px 9px; gap: 8px; }
+  .hr-avatar { width: 34px; height: 34px; }
+  .hr-avatar .card { width: 34px; height: 34px; }
+  .hr-banner { display: none; }
+  .hr-main { gap: 3px; }
+  .hr-line1 { gap: 3px 5px; }
+  .hr-name { font-size: 12px; }
+  .hr-count { margin-left: 0; font-size: 10px; }
+  .hr-line2 { gap: 2px 8px; font-size: 9.5px; }
+  .hr-status { font-size: 10.5px; }
+  .type-badge.badge-small { padding: 1px 5px; font-size: 9px; }
+  .status-pill { padding: 1px 6px; font-size: 9px; }
+  .current-grid, .archive-grid { grid-template-columns: 1fr; gap: 8px; }
+  .card-cover { aspect-ratio: 2.6 / 1; }
+  .card-body { padding: 8px 10px 7px; gap: 3px; }
+  .card-title { font-size: 13px; }
+  .card-type, .card-meta { font-size: 10px; }
+  .card-goods { gap: 6px; padding: 6px 10px 7px; }
   .hero { padding: 12px; }
   .hero-art { aspect-ratio: 2 / 1; }
   .hero h1 { font-size: 20px; }
-  .hero-eyebrow, .hero-period, .hero-actions { gap: 8px; }
-  .card-cover { aspect-ratio: 2.6 / 1; }
-  .card-body { padding: 9px 10px 8px; gap: 4px; }
-  .card-title { font-size: 13px; }
-  .card-type, .card-meta { font-size: 10.5px; }
-  .card-goods { gap: 6px; padding: 7px 10px 8px; }
-  .roster-tabs { gap: 4px; }
-  .roster-tab { padding: 5px 10px; font-size: 11.5px; }
-  .roster-panel { gap: 8px; }
-  .row-group { gap: 6px; }
-  .hist-row { padding: 7px 10px; gap: 8px; }
-  .hr-avatar { width: 36px; height: 36px; }
-  .hr-banner { width: 82px; }
-  .hr-name { font-size: 12.5px; }
-  .hr-line1 { gap: 3px 5px; }
-  .hr-line2 { gap: 2px 9px; font-size: 10px; }
-  .hr-count { font-size: 10.5px; }
-  .type-badge.badge-small { padding: 1px 5px; font-size: 9px; }
-  .search-box { max-width: none; flex-basis: 100%; }
-  .scroll-buttons { right: 14px; bottom: 18px; gap: 8px; }
-  .scroll-button { width: 38px; height: 38px; }
-  .date-jump { right: 14px; bottom: 116px; }
-
-  /* Probability page: keep the table readable on phones */
+  .scroll-buttons { right: 10px; bottom: 16px; gap: 7px; }
+  .scroll-button { width: 36px; height: 36px; }
+  .date-jump { right: 10px; bottom: 104px; }
+  .date-jump-btn { width: 36px; height: 36px; }
   .prob-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .prob-table .prob-kind { width: 58px; }
   .prob-table .prob-rank { width: 70px; }
