@@ -4,7 +4,7 @@
 
 Stella Sora 卡池档案站，提供卡池一览、概率详情、登场时间线与复刻统计。
 
-![CI](https://img.shields.io/github/actions/workflow/status/MakoStar/ss-gacha-pool/deploy.yml?label=CI&style=flat&logo=githubactions&logoColor=white) ![release](https://img.shields.io/badge/release-v1.0.0-orange?style=flat&logo=github&logoColor=white) ![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=flat&logo=gnu&logoColor=white) ![Astro](https://img.shields.io/badge/Astro-7.4.1-ff5d01?style=flat&logo=astro&logoColor=white) ![pnpm](https://img.shields.io/badge/pnpm-12.21.0-f69220?style=flat&logo=pnpm&logoColor=white)
+![CI](https://img.shields.io/github/actions/workflow/status/MakoStar/ss-gacha-pool/deploy.yml?label=CI&style=flat&logo=githubactions&logoColor=white) ![release](https://img.shields.io/badge/release-v1.0.1-orange?style=flat&logo=github&logoColor=white) ![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=flat&logo=gnu&logoColor=white) ![Astro](https://img.shields.io/badge/Astro-7.4.1-ff5d01?style=flat&logo=astro&logoColor=white) ![pnpm](https://img.shields.io/badge/pnpm-12.21.0-f69220?style=flat&logo=pnpm&logoColor=white)
 
 [English](README.md) | 简体中文
 

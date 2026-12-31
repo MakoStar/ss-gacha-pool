@@ -201,7 +201,7 @@ function handleDocumentClick(event: MouseEvent): void {
 
 /** 初始化主题光标 */
 function initCursor(): void {
-  void initTouchEffect({ gameCursor: true, silent: true })
+  void initTouchEffect({ theme: 'random', gameCursor: true, silent: true })
 }
 
 /** 初始化页面行为 */
