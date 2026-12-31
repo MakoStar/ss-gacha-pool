@@ -80,6 +80,13 @@ export function updateSinceCounters(): void {
     const days = daysSince(node.dataset.sinceDays ?? '')
     if (days !== null) node.textContent = `${days} 天`
   }
+  for (const bar of document.querySelectorAll<HTMLElement>('.hr-bar-fill[data-period-start][data-period-end]')) {
+    const start = Date.parse(bar.dataset.periodStart ?? '')
+    const end = Date.parse(bar.dataset.periodEnd ?? '')
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue
+    const left = Math.max(0, Math.min(100, ((end - Date.now()) / (end - start)) * 100))
+    bar.style.width = `${left}%`
+  }
 }
 
 /** 多选筛选条件 同维度取或 跨维度取且 */

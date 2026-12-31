@@ -412,7 +412,8 @@ export function buildStandard(): {
     const key = `${arrival.date}|${arrival.source}|${kind}`
     let group = groupMap.get(key)
     if (!group) {
-      const banner = arrival.bannerId === null
+      /** 秘纹组使用同期限定秘纹池 避免跳转到旅人或混合池 */
+      const banner = arrival.bannerId === null || kind === 'disc'
         ? arrivalCover(goods, arrival.date)
         : gacha.banners.find((item) => item.id === arrival.bannerId)
       group = {

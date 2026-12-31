@@ -23,10 +23,12 @@ interface Props {
   sinceDate: string
   sinceLast: number
   bannerFile: string | null
+  periodStart?: string
+  periodEnd?: string
   searchText?: string
 }
 
-const { entryIndex, main, partner, count, first, last, ongoing, upcoming, upType, upCount, followUp, permanentDate, sinceDate, sinceLast, bannerFile, searchText } = Astro.props
+const { entryIndex, main, partner, count, first, last, ongoing, upcoming, upType, upCount, followUp, permanentDate, sinceDate, sinceLast, bannerFile, periodStart, periodEnd, searchText } = Astro.props
 const mainName = localized(main.i18n?.name, 'CN') || main.name
 const partnerName = partner ? localized(partner.i18n?.name, 'CN') || partner.name : ''
 const mainCard = goodsCardHtml(main, { lang: 'CN' })
@@ -40,6 +42,11 @@ const statusText = upcoming
     ? '本轮 UP 进行中'
     : `距上次 UP ${sinceLast} 天`
 const arrivalText = permanentDate ? `${formatDate(permanentDate)} 入常驻` : ''
+const startStamp = periodStart ? Date.parse(periodStart) : NaN
+const endStamp = periodEnd ? Date.parse(periodEnd) : NaN
+const liveProgress = ongoing && Number.isFinite(startStamp) && Number.isFinite(endStamp) && endStamp > startStamp
+  ? Math.max(0, Math.min(100, ((endStamp - Date.now()) / (endStamp - startStamp)) * 100))
+  : null
 const search = [mainName, partnerName, upType?.text ?? '', upCount?.text ?? '', followUp ? '跟随UP' : '', arrivalText, searchText ?? '']
   .filter(Boolean).join(' ').toLowerCase()
 ---
@@ -86,7 +93,13 @@ const search = [mainName, partnerName, upType?.text ?? '', upCount?.text ?? '', 
       >{statusText}</span>
     </span>
     <span class="hr-bar" aria-hidden="true">
-      <span class={`hr-bar-fill${ongoing ? ' is-live' : ''}`} data-since-bar style={`width:${Math.min(100, (sinceLast / 400) * 100)}%`}></span>
+      <span
+        class={`hr-bar-fill${ongoing ? ' is-live' : ''}`}
+        data-since-bar
+        data-period-start={liveProgress !== null ? periodStart : undefined}
+        data-period-end={liveProgress !== null ? periodEnd : undefined}
+        style={`width:${liveProgress !== null ? liveProgress : Math.min(100, (sinceLast / 400) * 100)}%`}
+      ></span>
     </span>
   </span>
 

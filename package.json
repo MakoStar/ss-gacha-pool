@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",
+    "@makostar/ss-cursor": "^1.2.1",
     "astro": "7.4.1"
   },
   "devDependencies": {

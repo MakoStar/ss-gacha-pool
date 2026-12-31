@@ -178,6 +178,9 @@ importers:
       '@astrojs/sitemap':
         specifier: ^3.7.6
         version: 3.7.6
+      '@makostar/ss-cursor':
+        specifier: ^1.2.1
+        version: 1.2.1
       astro:
         specifier: 7.4.1
         version: 7.4.1(@types/node@26.6.6)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
@@ -753,6 +756,10 @@ packages:
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
+
+  '@makostar/ss-cursor@1.2.1':
+    resolution: {integrity: sha512-ZdZd7PCIKaatiqj8rH9FuhH4qnbIqjFJdFB56osLHiMf5JNyoNpMwbvVN5SfcqiHTS/xFO5jvLHcAunJD0VN8Q==}
+    engines: {node: '>=18.0.0'}
 
   '@napi-rs/wasm-runtime@1.2.4':
     resolution: {integrity: sha512-AJxoUD2/15ESHbvpcyjU274nsAPLuOtPHCk0vKJM5pj//Fg/B1FXNWjPnXTT9PymCYYiHo4zPj0ZomXBKhoy7g==}
@@ -2502,6 +2509,8 @@ snapshots:
     optional: true
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
+
+  '@makostar/ss-cursor@1.2.1': {}
 
   '@napi-rs/wasm-runtime@1.2.4(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
     dependencies:

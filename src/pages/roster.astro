@@ -153,6 +153,8 @@ interface RowData {
   sinceDate: string
   sinceLast: number
   bannerFile: string | null
+  periodStart?: string
+  periodEnd?: string
 }
 
 interface RowGroup {
@@ -197,7 +199,9 @@ const suiteRows: RowData[] = suites.map((suite, index) => {
     isPermanent: suite.permanent,
     sinceDate: suite.sinceDate,
     sinceLast: suite.sinceLast,
-    bannerFile: last.banner.assets.display
+    bannerFile: last.banner.assets.display,
+    periodStart: last.banner.startTime ?? undefined,
+    periodEnd: last.banner.endTime ?? undefined
   }
 })
 
@@ -363,6 +367,8 @@ const oldestPermanentName = oldestPermanent ? suiteName(oldestPermanent) : ''
               sinceDate={row.sinceDate}
               sinceLast={row.sinceLast}
               bannerFile={row.bannerFile}
+              periodStart={row.periodStart}
+              periodEnd={row.periodEnd}
               searchText={entries[row.entryIndex]?.nodes.map((node) => `${node.mainBanner} ${node.partnerBanner ?? ''}`).join(' ')}
             />
           ))}
